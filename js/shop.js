@@ -22,7 +22,7 @@ class Shop {
   pay(n) { if (Save.data.bank < n) { this.say('НЕ ХВАТАЕТ ПОДАРКОВ: ' + (n - Save.data.bank), 'R'); Game.sfx('no'); return false; } Save.data.bank -= n; Game.sfx('buy'); return true; }
   take(type, id) {
     const d = Save.data, own = type === 'hero' ? d.heroes : d.hats, item = type === 'hero' ? HEROES[id] : HATS[id];
-    if (id && !own.includes(id)) { if (!this.pay(item.price)) return; own.push(id); this.say('КУПЛЕНО: ' + item.name, 'M'); } else Game.sfx('ok');
+    if (id && !own.includes(id)) { if (!this.pay(item.price)) return; own.push(id); this.say('КУПЛЕНО: ' + item.name, 'M'); }
     d[type] = id; Save.store();
   }
   cocoa() {

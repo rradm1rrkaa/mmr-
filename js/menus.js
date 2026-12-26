@@ -27,21 +27,26 @@ class Title {
     Font.draw(ctx, 'УСПЕТЬ ДО ПОЛУНОЧИ', 192, 80, { align: 'center', color: 'L' });
     this.menu.draw(ctx);
     UI.counter(ctx, 6, 6, Save.data.bank);
+    Font.draw(ctx, 'M: ЗВУК ' + (Save.data.muted ? 'ВЫКЛ' : 'ВКЛ'), 378, 204, { align: 'right', color: 'G', shadow: 'K' });
     if (Save.data.best) Font.draw(ctx, 'РЕКОРД ' + Save.data.best + ' М', 378, 10, { align: 'right', shadow: 'K' });
   }
 }
 class Pause {
   constructor(play) {
     this.play = play;
-    this.menu = new Menu(stack(192, 92, 96, [
+    this.menu = new Menu(stack(192, 88, 96, [
       { label: 'ПРОДОЛЖИТЬ', act: () => Game.pop() },
       { label: 'ЗАНОВО', kind: 'alt', act: () => play.restart() },
+      { label: 'ЗВУК', sound: true, kind: 'alt', act: () => Sound.mute() },
       { label: 'МЕНЮ', kind: 'alt', act: () => Game.go(new Title()) },
-    ]));
+    ], 19));
   }
-  update() { if (Input.pressed('pause')) return Game.pop(); this.menu.update(); }
+  update() {
+    this.menu.items.find(b => b.sound).label = 'ЗВУК: ' + (Save.data.muted ? 'НЕТ' : 'ЕСТЬ');
+    if (Input.pressed('pause')) return Game.pop(); this.menu.update();
+  }
   draw(ctx) {
-    UI.dim(ctx, 0.5); UI.panel(ctx, 122, 52, 140, 104);
+    UI.dim(ctx, 0.5); UI.panel(ctx, 122, 52, 140, 118);
     Font.draw(ctx, 'ПАУЗА', 192, 66, { scale: 2, align: 'center', shadow: 'K' }); this.menu.draw(ctx);
   }
 }

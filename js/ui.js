@@ -57,7 +57,7 @@ class Menu {
     if (Input.pressed('up')) move(0, -1); if (Input.pressed('down')) move(0, 1);
     let run = Input.pressed('ok') ? this.items[this.i] : null;
     if (Input.click) { const n = this.items.findIndex(b => inside(Input.click, b)); if (n >= 0) { this.i = n; run = this.items[n]; } }
-    if (run && !run.off) run.act();
+    if (run && !run.off) { Game.sfx('ok'); run.act(); }
     return run;
   }
   draw(ctx) { this.items.forEach((b, i) => { if (!b.ghost) UI.button(ctx, b, i === this.i); }); }

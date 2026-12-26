@@ -36,7 +36,7 @@ class Play {
     }));
   }
   get meters() { return Math.floor(this.player.x / 10); }
-  sfx() {}
+  sfx(name) { Game.sfx(name); }
   dust(x, y, n, c = 'W') { for (let i = 0; i < n; i++) this.parts.push({ x, y, vx: (Math.random() - 0.5) * (50 + n * 5), vy: -Math.random() * (40 + n * 4), t: 0.3 + Math.random() * 0.3, c, g: 220 }); }
   text(s, x, y, color = 'P') { this.texts.push({ s, x, y, color, t: 0.9 }); }
   addGift(n, x, y) {

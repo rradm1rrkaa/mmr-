@@ -5,11 +5,14 @@ const Game = {
   go(scene) { this.scenes = [scene]; Input.clear(); },
   push(scene) { this.scenes.push(scene); Input.clear(); },
   pop() { this.scenes.pop(); Input.clear(); },
-  sfx() {},
+  sfx(name) { Sound.play(name); },
   step(dt = 1 / 60) {
     this.t += dt;
     const s = this.top;
+    if (Input.pressed('mute')) Sound.mute();
     if (s) s.update(dt);
+    const w = this.scenes[0]; Sound.setSong(w instanceof Play ? (w.boss ? 'boss' : 'run') : w instanceof Ending ? 'run' : 'menu');
+    Touch.sync(this.top);
     Input.endStep();
   },
   draw() { for (const s of this.scenes) s.draw(this.ctx); },
@@ -25,7 +28,8 @@ const Game = {
     this.canvas = document.getElementById('game');
     this.ctx = this.canvas.getContext('2d');
     this.ctx.imageSmoothingEnabled = false;
-    Input.init(this.canvas);
+    Input.init(this.canvas); Touch.init();
+    for (const e of ['keydown', 'pointerdown']) addEventListener(e, () => Sound.unlock());
     this.fit();
     addEventListener('resize', () => this.fit());
     Save.load();
