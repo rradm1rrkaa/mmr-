@@ -3,7 +3,7 @@ class Play {
   constructor(opt) {
     this.opt = opt; this.endless = opt.mode === 'endless'; this.chapter = opt.chapter || 0;
     this.player = new Player(Save.data.hero, Save.data.hat);
-    this.parts = []; this.texts = []; this.time = 0; this.nearDoor = null; this.score = 0; this.cam = 0; this.shake = 0; this.auto = 0; this.kills = 0; this.nextMob = 9;
+    this.parts = []; this.texts = []; this.time = 0; this.nearDoor = null; this.score = 0; this.cam = 0; this.shake = 0; this.auto = 0; this.kills = 0; this.slowT = 0; this.nextMob = 9;
     this.deathText = ''; this.banner = 3;
     this.build();
     this.safe = { x: this.player.x, y: this.player.y };
@@ -40,6 +40,7 @@ class Play {
   dust(x, y, n, c = 'W') { for (let i = 0; i < n; i++) this.parts.push({ x, y, vx: (Math.random() - 0.5) * (50 + n * 5), vy: -Math.random() * (40 + n * 4), t: 0.3 + Math.random() * 0.3, c, g: 220 }); }
   text(s, x, y, color = 'P') { this.texts.push({ s, x, y, color, t: 0.9 }); }
   addGift(n, x, y) {
+    n *= this.player.extra.gifts || 1;
     this.score += n; Save.data.bank += n; Save.store();
     this.sfx('gift'); this.text('+' + n, x, y - 6);
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; this.parts.push({ x, y, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, t: 0.3, c: i % 2 ? 'P' : 'W' }); }
@@ -57,6 +58,10 @@ class Play {
   hurt(src, type) {
     const p = this.player;
     if (p.inv > 0 || this.over) return;
+    if (type === 'mob' && p.extra.guard && p.guardT <= 0) {   // шапка Деда Мороза ловит удар моба
+      p.guardT = 8; p.inv = 1; this.sfx('guard'); this.text('ШАПКА СПАСЛА!', p.x, p.y - 34, 'C'); this.dust(p.x, p.y - 20, 14, 'R');
+      return;
+    }
     this.shake = 0.25; this.sfx('hurt'); this.lastHurt = type + ' ' + ((src && src.kind) || '');
     p.hearts = this.endless ? 0 : p.hearts - 1; p.inv = 1.5; p.hurtT = 0.3;
     if (src) { p.vx = (p.x < src.x ? -1 : 1) * 150; p.vy = -170; p.bounced = true; }
@@ -87,7 +92,8 @@ class Play {
     p.update(dt, this);
     if (this.endless) p.x = Math.max(this.cam + 30, Math.min(this.cam + 230, p.x));
     else p.x = Math.max(8, Math.min(this.level.len - 8, p.x));
-    for (const e of this.ents) if (!(e instanceof Door) && e.x > this.cam - 120 && e.x < this.cam + VIEW_W + 120) e.update(dt, this);
+    for (const e of this.ents) if (!(e instanceof Door) && e.x > this.cam - 120 && e.x < this.cam + VIEW_W + 120) e.update(this.slowT > 0 && (e.isMob || e.foe || e.data || e instanceof Warn) ? dt * 0.35 : dt, this);
+    this.slowT -= dt;
     this.ents = this.ents.filter(e => !e.dead && (!this.endless || e.x > this.cam - 100));
     // провал в воду
     if (p.ground && p.on && p.on.type === 'ground' && p.x > p.on.x + 14 && p.x < p.on.x + p.on.w - 14) this.safe = { x: p.x, y: p.y };
@@ -138,6 +144,7 @@ class Play {
     this.drawFront(ctx, cam);
     ctx.save(); ctx.translate(-cam, 0);
     for (const e of this.ents) if (e.overlay && e.x > cam - 60 && e.x < cam + VIEW_W + 60) e.overlay(ctx, this);
+    if (this.player.bubble) UI.bubble(ctx, this.player.bubble.s, this.player.x, this.player.y - 42, 'P');
     for (const t of this.texts) Font.draw(ctx, t.s, t.x, t.y, { color: t.color, align: 'center', shadow: 'K' });
     ctx.restore(); ctx.restore();
     this.hud(ctx);
@@ -162,6 +169,12 @@ class Play {
     const p = this.player;
     UI.counter(ctx, 5, 5, this.score);
     if (!this.endless) for (let i = 0; i < p.maxHearts; i++) Sprites.draw(ctx, i < p.hearts ? 'icon_heart' : 'icon_heart_empty', 11 + i * 12, 33);
+    // коронный приём и шапка-оберег
+    const ay = this.endless ? 23 : 37, w = Font.width(p.hero.ability) + 20, k = Math.max(0, Math.min(1, 1 - p.cd / ABILITY_CD)), on = Math.max(p.brat, p.flow, p.hero === HEROES.capy ? this.slowT : 0) > 0;
+    UI.frame(ctx, 5, ay, w, 13, k === 1 || on ? 'D' : 'N', 'K'); UI.box(ctx, 6, ay + 10, (w - 2) * k, 2, k === 1 ? 'P' : 'M');
+    Font.draw(ctx, 'E', 9, ay + 2, { color: 'P' }); Font.draw(ctx, p.hero.ability, 18, ay + 2, { color: k === 1 || on ? 'W' : 'G' });
+    if (p.extra.guard) { ctx.globalAlpha = p.guardT > 0 ? 0.35 : 1; Sprites.draw(ctx, 'hat_santa', 5 + w + 12, ay + 12); ctx.globalAlpha = 1; }
+    if (this.slowT > 0) { ctx.globalAlpha = 0.12; UI.box(ctx, 0, 0, VIEW_W, VIEW_H, 'M'); ctx.globalAlpha = 1; }
     // часы и путь до двери
     UI.frame(ctx, 151, 5, 82, 15, 'N', 'K');
     Font.draw(ctx, DayCycle.clock(this.hour), 156, 9, { color: 'P' });

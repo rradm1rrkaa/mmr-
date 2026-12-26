@@ -63,7 +63,7 @@ const OBSTACLES = {
 class Obstacle extends Ent {
   constructor(kind, x, y = GROUND) { const o = OBSTACLES[kind]; super(x, y, o.w, o.h); this.kind = kind; this.hp = o.hp; this.lift = o.lift || 0; this.breakable = o.hp < 99; }
   box() { return { x: this.x - this.w / 2, y: this.y - this.h - this.lift, w: this.w, h: this.h }; }
-  update(dt, g) { this.t += dt; this.flash -= dt; if (overlap(this.box(), g.player.box())) g.hurt(this, 'obstacle'); }
+  update(dt, g) { this.t += dt; this.flash -= dt; if (overlap(this.box(), g.player.box())) { if (g.player.flow > 0 && this.breakable) this.hit(9, g); else g.hurt(this, 'obstacle'); } }
   hit(dmg, g) {
     if (!this.breakable) return;
     this.hp -= dmg; this.flash = 0.1;

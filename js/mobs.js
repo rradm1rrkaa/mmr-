@@ -32,6 +32,7 @@ class Mob extends Ent {
     }
     if (this.x < g.cam - 110) this.dead = true;
     if (!overlap(this.box(), p.box())) return;
+    if (p.flow > 0) return this.hit(9, g);
     if (p.vy > 40 && p.y < this.y - this.h + 11) { p.vy = -235; p.bounced = true; p.jumps = 0; g.sfx('stomp'); this.hit(3, g); }
     else g.hurt(this, 'mob');
   }

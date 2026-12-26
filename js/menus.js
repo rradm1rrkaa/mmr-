@@ -2,7 +2,7 @@
 class Title {
   constructor() {
     this.t = 0;
-    this.menu = new Menu(stack(192, 112, 128, this.items()));
+    this.menu = new Menu(stack(192, 108, 128, this.items(), 19));
   }
   items() {
     const d = Save.data;
@@ -10,6 +10,7 @@ class Title {
       ...(d.chapter || d.boss ? [{ label: `ДАЛЬШЕ: ГЛАВА ${d.chapter + 1}`, act: () => Game.go(new Play({ mode: 'story', chapter: d.chapter, room: d.boss })) }] : []),
       { label: d.chapter || d.boss || d.won ? 'НОВАЯ ИСТОРИЯ' : 'СЮЖЕТ', act: () => { d.chapter = 0; d.boss = false; Save.store(); Game.go(new Play({ mode: 'story', chapter: 0, intro: true })); } },
       { label: 'БЕСКОНЕЧНЫЙ ЗАБЕГ', kind: 'alt', act: () => Game.go(new Play({ mode: 'endless' })) },
+      { label: 'ЛАРЁК', kind: 'alt', act: () => Game.push(new Shop(null)) },
     ];
   }
   update(dt) { this.t += dt; this.menu.update(); }

@@ -61,8 +61,12 @@ function buildChapter(n) {
     b.add(new Sign(250, 'SPACE: ПРЫЖОК. ЕЩЁ РАЗ В ВОЗДУХЕ: ДВОЙНОЙ')); b.go(20);
     b.hop(); b.add(new Sign(b.x + 10, 'S ИЛИ ВНИЗ: ПРИСЕСТЬ')); b.go(30); b.crouch();
     b.add(new Sign(b.x + 10, 'F ИЛИ КЛИК: СНЕЖОК. ИЛИ ПРЫГАЙ МОБУ НА ГОЛОВУ')); b.go(40); b.mobs();
+    b.add(new Sign(b.x + 20, 'E: КОРОННЫЙ ПРИЁМ ГЕРОЯ')); b.go(40);
   }
-  while (b.x < c.len - 420) { b.chunk(); b.go(16 + b.r() * 30); }
+  let shop = false;
+  while (b.x < c.len - 420) {
+    if (!shop && b.x > c.len * 0.5) { shop = true; b.go(70); b.add(new Kiosk(b.x)); b.go(80); }
+    b.chunk(); b.go(16 + b.r() * 30); }
   b.go(c.len + 300 - b.x);
   b.level.len = c.len; b.add(new Door(c.len - 90));
   return b.level;

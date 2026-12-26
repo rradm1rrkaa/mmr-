@@ -8,10 +8,20 @@ class Player {
     this.x = 60; this.y = GROUND; this.vx = 0; this.vy = 0; this.w = 10; this.h = 20;
     this.dir = 1; this.ground = true; this.coyote = 0; this.buffer = 0; this.anim = 0;
     this.crouching = false; this.inv = 0; this.hurtT = 0; this.jumps = 0; this.reload = 0;
-    this.maxHearts = this.hero.hearts; this.hearts = this.maxHearts;
+    this.cd = 0; this.brat = 0; this.flow = 0; this.guardT = 0; this.bubble = null;
+    this.hearts = this.maxHearts;
   }
-  get speedStat() { return this.hero.speed; }
-  get maxSpeed() { return this.speedStat * 5; }
+  get extra() { return (this.hat && HATS[this.hat]) || {}; }
+  get speedStat() { return this.hero.speed + (this.extra.speed || 0); }
+  get power() { return (this.hero.power + (this.extra.power || 0)) * (this.brat > 0 ? 3 : 1); }
+  get maxHearts() { return this.hero.hearts + (this.extra.hearts || 0); }
+  // переодевание в ларьке посреди уровня
+  wear(heroId, hat) {
+    const lost = this.maxHearts - this.hearts;
+    if (heroId !== this.heroId) { this.brat = this.flow = 0; this.cd = Math.max(this.cd, 3); }
+    this.heroId = heroId; this.hero = HEROES[heroId]; this.hat = hat; this.hearts = Math.max(1, this.maxHearts - lost);
+  }
+  get maxSpeed() { return this.speedStat * 5 * (this.flow > 0 ? 1.5 : 1); }
   box() { return { x: this.x - this.w / 2, y: this.y - this.h, w: this.w, h: this.h }; }
 
   update(dt, g) {
@@ -39,7 +49,11 @@ class Player {
     if (this.vy >= 0) this.bounced = false;
     this.vy = Math.min(this.vy + GRAVITY * dt, 420);
 
-    this.reload -= dt;
+    this.reload -= dt; this.cd -= dt; this.guardT -= dt; this.brat -= dt; this.flow -= dt;
+    if (this.bubble && (this.bubble.t -= dt) <= 0) this.bubble = null;
+    if (Input.pressed('ability') && !stun) { if (this.cd <= 0) { this.cd = ABILITY_CD; ABILITIES[this.heroId](this, g); } else g.sfx('no'); }
+    if (this.flow > 0) { this.inv = Math.max(this.inv, 0.05); g.parts.push({ x: this.x - this.dir * 6, y: this.y - 4 - Math.random() * 18, vx: -this.dir * 60, vy: 0, t: 0.35, c: ['M', 'P', 'R'][Math.floor(Math.random() * 3)], s: 3 }); }
+    if (this.brat > 0 && Math.random() < 0.3) g.parts.push({ x: this.x + (Math.random() - 0.5) * 16, y: this.y - Math.random() * 24, vx: 0, vy: -40, t: 0.4, c: 'P' });
     if (Input.down('fire') && this.reload <= 0 && !stun) this.fire(g);
 
     const wasAir = !this.ground;
@@ -54,7 +68,7 @@ class Player {
   }
   fire(g) {
     this.reload = 0.3; g.sfx('throw');
-    g.ents.push(new Snowball(this.x + this.dir * 9, this.y - (this.crouching ? 3 : 9), this.dir, this.hero.power));
+    g.ents.push(new Snowball(this.x + this.dir * 9, this.y - (this.crouching ? 3 : 9), this.dir, this.power, this.brat > 0 ? { word: 'БРАТ', pierce: true, life: 1.1 } : {}));
   }
   frame() {
     if (this.hurtT > 0) return 'hurt';
@@ -64,7 +78,7 @@ class Player {
     return 'idle_' + (1 + Math.floor(this.anim) % 2);
   }
   draw(ctx) {
-    if (this.inv > 0 && this.hurtT <= 0 && Math.floor(this.inv * 14) % 2) return;
+    if (this.inv > 0 && this.flow <= 0 && this.hurtT <= 0 && Math.floor(this.inv * 14) % 2) return;
     Sprites.draw(ctx, heroSprite(this.heroId, this.frame(), this.hat), this.x, this.y + 2, { flip: this.dir < 0 });
   }
 }

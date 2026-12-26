@@ -59,6 +59,7 @@ class Boss extends Ent {
     this.x = Math.max(34, Math.min(VIEW_W - 34, this.x));
     const p = g.player;
     if (this.alpha < 1 || !overlap(this.box(), p.box())) return;
+    if (p.flow > 0) { if (this.stompCd <= 0) { this.stompCd = 0.45; this.hit(2, g); } return; }
     if (p.vy > 30 && p.y < this.y - this.h + 16) {
       p.vy = -270; p.bounced = true; p.jumps = 0; p.vx = (p.x < this.x ? -1 : 1) * 130;
       if (this.stompCd <= 0) { this.stompCd = 0.7; g.sfx('stomp'); this.hit(3, g); }
