@@ -81,7 +81,11 @@ const Meta = {
   pool(r, heroOnly) { const o = []; for (const k of heroOnly ? ['hero'] : Object.keys(KIND)) for (const id of Object.keys(KIND[k].all)) if (KIND[k].all[id].rarity === r && id !== 'danila' && id !== 'zaya') o.push([k, id]); return o; },
   odds(heroOnly) { const rs = RORDER.filter(r => heroOnly ? this.pool(r, true).length : true), s = rs.reduce((a, r) => a + RARITY[r].w, 0); return rs.map(r => [r, RARITY[r].w / s]); },
   open(heroOnly) {
-    const d = Save.data, k = heroOnly ? 'heroBoxes' : 'boxes'; if (d[k] < 1) return null; d[k]--; if (!heroOnly) d.pity++;
+    const d = Save.data, k = heroOnly ? 'heroBoxes' : 'boxes'; if (d[k] < 1) return null; d[k]--; return this.roll(heroOnly);
+  },
+  // розыгрыш одной вещи по редкостям: общий для ящиков и хватайки
+  roll(heroOnly) {
+    const d = Save.data; if (!heroOnly) d.pity++;
     let odds = this.odds(heroOnly); if (!heroOnly && d.pity >= PITY) { odds = odds.filter(([r]) => RORDER.indexOf(r) >= 3); const s = odds.reduce((a, o) => a + o[1], 0); odds = odds.map(([r, p]) => [r, p / s]); }
     let x = this.rnd(), r = odds[odds.length - 1][0]; for (const [q, p] of odds) { if (x < p) { r = q; break; } x -= p; } if (RORDER.indexOf(r) >= 3) d.pity = 0;
     const list = this.pool(r, heroOnly), got = r === 'common' && (this.rnd() < 0.8 || !list.length) ? (this.rnd() < 0.5 ? ['gifts', 15 + Math.floor(this.rnd() * 21)] : ['supply', ['tangerine', 'cocoa', 'energy', 'pelmeni', 'plaid', 'petard', 'ice'][Math.floor(this.rnd() * 7)]]) : list[Math.floor(this.rnd() * list.length)]; return this.give(...got);

@@ -11,13 +11,13 @@ const KEYMAP = {
   Tab: ['journal'], KeyJ: ['journal'], Escape: ['pause'], KeyP: ['pause'], KeyM: ['mute'], Backspace: ['back'], KeyT: ['chat'], KeyG: ['board'],
 };
 const Input = {
-  held: {}, edge: new Set(), click: null, wheel: 0, mouse: { x: 240, y: 135, moved: false }, usedMouse: false, last: '',
+  held: {}, edge: new Set(), click: null, ptr: false, wheel: 0, mouse: { x: 240, y: 135, moved: false }, usedMouse: false, last: '',
   down(a) { return !!this.held[a]; },
   pressed(a) { return this.edge.has(a); },
   press(a, src) { const s = this.held[a] || (this.held[a] = new Set()); if (!s.size) this.edge.add(a); s.add(src); },
   release(a, src) { const s = this.held[a]; if (!s) return; s.delete(src); if (!s.size) delete this.held[a]; },
   endStep() { this.edge.clear(); this.click = null; this.wheel = 0; this.mouse.moved = false; },
-  clear() { this.held = {}; this.endStep(); },
+  clear() { this.held = {}; this.ptr = false; this.endStep(); },
   init(cv) {
     addEventListener('keydown', e => {
       this.last = (this.last + e.code.replace(/Key|Arrow/, '')[0]).slice(-12);
@@ -29,10 +29,11 @@ const Input = {
     const pos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * VIEW_W / r.width, y: (e.clientY - r.top) * VIEW_H / r.height }; };
     addEventListener('pointermove', e => { if (e.pointerType === 'mouse') this.usedMouse = true; Object.assign(this.mouse, pos(e), { moved: true }); });
     cv.addEventListener('pointerdown', e => {
-      cv.focus(); this.click = pos(e); Object.assign(this.mouse, this.click);
+      cv.focus(); this.ptr = true; this.click = pos(e); Object.assign(this.mouse, this.click);
       if (e.pointerType !== 'mouse') return;
       this.usedMouse = true; this.press(e.button === 2 ? 'ability' : 'fire', 'mouse' + e.button);
     });
+    for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { this.ptr = false; });   // палец или кнопка мыши ещё прижаты
     addEventListener('pointerup', e => { this.release('fire', 'mouse' + e.button); this.release('ability', 'mouse' + e.button); });
     addEventListener('wheel', e => { this.wheel = Math.sign(e.deltaY); }, { passive: true });
     cv.addEventListener('contextmenu', e => e.preventDefault());

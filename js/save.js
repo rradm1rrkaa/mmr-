@@ -1,7 +1,7 @@
 // Прогресс игрока в localStorage
 const Save = {
   key: 'winter-run-save',
-  data: { bank: 0, hero: 'danila', hat: null, heroes: ['danila', 'zaya'], hats: [], ny: {}, boards: [], board: null, shoesOwn: [], shoes: null, pets: [], pet: null, xp: 0, mmr: 0, claimed: [], premium: false, boxes: 3, heroBoxes: 1, pity: 0, gym: { str: 0, run: 0 }, chapter: 0, boss: false, best: 0, won: false, muted: false, intro: false },
+  data: { bank: 0, hero: 'danila', hat: null, heroes: ['danila', 'zaya'], hats: [], ny: {}, boards: [], board: null, shoesOwn: [], shoes: null, pets: [], pet: null, xp: 0, mmr: 0, claimed: [], premium: false, boxes: 3, heroBoxes: 1, pity: 0, tokens: 3, gym: { str: 0, run: 0 }, chapter: 0, boss: false, best: 0, won: false, muted: false, intro: false },
   load() {
     try { Object.assign(this.data, JSON.parse(localStorage.getItem(this.key) || '{}')); } catch { /* приватный режим: играем без сохранения */ }
     const d = this.data;
