@@ -1,8 +1,9 @@
 // Помощники для проверки из консоли: листы скриншотов и прогон без реального времени
 window.shots = (fns, cols = 2) => {
-  document.getElementById('dbg')?.remove(); const c = document.createElement('canvas'); c.id = 'dbg'; c.width = 480 * cols; c.height = 270 * Math.ceil(fns.length / cols);
+  const Q = 2;
+  document.getElementById('dbg')?.remove(); const c = document.createElement('canvas'); c.id = 'dbg'; c.width = 480 * cols * Q; c.height = 270 * Q * Math.ceil(fns.length / cols);
   c.style.cssText = 'position:fixed;left:0;top:0;z-index:9;width:100vw;image-rendering:pixelated'; const x = c.getContext('2d');
-  fns.forEach((f, i) => { f(); Game.draw(); x.drawImage(Game.canvas, (i % cols) * 480, Math.floor(i / cols) * 270); }); document.body.append(c);
+  fns.forEach((f, i) => { f(); Game.draw(); x.drawImage(Game.canvas, (i % cols) * 480 * Q, Math.floor(i / cols) * 270 * Q, 480 * Q, 270 * Q); }); document.body.append(c);
 };
 window.run = (n, fn) => { for (let i = 0; i < n; i++) { if (fn) fn(i); Game.step(); } };
 window.tap = a => { Input.press(a, 'dbg'); Game.step(); Input.release(a, 'dbg'); };
@@ -40,3 +41,4 @@ window.byLabel = s => e => e instanceof Spot && (typeof e.label === 'function' ?
 window.sleep = ms => new Promise(r => setTimeout(r, ms));
 // реальное время без requestAnimationFrame: вкладка может быть в фоне
 window.live = async (sec, fn) => { const t0 = performance.now(); let n = 0; while (performance.now() - t0 < sec * 1000) { const want = (performance.now() - t0) / 1000 * 60; while (n < want) { if (fn) fn(n); Game.step(); n++; } await sleep(16); } };
+window.spr = (names, cols, k = 3) => { document.getElementById('dbg')?.remove(); const c = document.createElement('canvas'), x = c.getContext('2d'); c.id = 'dbg'; c.width = cols * 48 * k; c.height = Math.ceil(names.length / cols) * 64 * k; c.style.cssText = 'position:fixed;left:0;top:0;z-index:9;max-width:100vw;max-height:100vh;background:#7a92b0'; x.scale(k, k); x.imageSmoothingEnabled = false; names.forEach((n, i) => Sprites.draw(x, n, i % cols * 48 + 24, Math.floor(i / cols) * 64 + 62)); document.body.append(c); };

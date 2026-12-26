@@ -166,13 +166,13 @@ const Background = {
   // Персонажи темнеют на отдельном слое, поэтому свет окон остаётся у них за спиной
   layers: null,
   tinted(ctx, hour, paint) {
-    if (!this.layers) this.layers = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = VIEW_W; c.height = VIEW_H; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return x; });
+    if (!this.layers) this.layers = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = VIEW_W * RES; c.height = VIEW_H * RES; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.scale(RES, RES); return x; });
     const [a, b] = this.layers;
     a.clearRect(0, 0, VIEW_W, VIEW_H); paint(a);
-    b.globalCompositeOperation = 'copy'; b.drawImage(a.canvas, 0, 0);
+    b.globalCompositeOperation = 'copy'; b.drawImage(a.canvas, 0, 0, VIEW_W, VIEW_H);
     this.shade(b, 0, hour);
-    b.globalCompositeOperation = 'destination-in'; b.drawImage(a.canvas, 0, 0);
-    ctx.drawImage(b.canvas, 0, 0);
+    b.globalCompositeOperation = 'destination-in'; b.drawImage(a.canvas, 0, 0, VIEW_W, VIEW_H);
+    ctx.drawImage(b.canvas, 0, 0, VIEW_W, VIEW_H);
   },
   lights(ctx, cam, hour) {
     this.orbs(ctx, hour, y => Math.max(0, Math.min(1, (96 - y) / 14)));   // пока светило выше гор

@@ -10,9 +10,9 @@ class Player {
     this.crouching = false; this.inv = 0; this.hurtT = 0; this.jumps = 0; this.reload = 0;
     this.cd = 0; this.brat = 0; this.flow = 0; this.guardT = 0; this.bubble = null;
     this.bonus = 0;
-    this.hearts = this.maxHearts;
+    this.hearts = this.maxHearts; this.board = null; this.boardCd = 0; this.shoes = SHOES[Save.data.shoes] || {};
   }
-  get extra() { return (this.hat && HATS[this.hat]) || {}; }
+  get extra() { return nyOn(this.heroId) ? HATS.santa : (this.hat && HATS[this.hat]) || {}; }
   get speedStat() { return this.hero.speed + (this.extra.speed || 0); }
   get power() { return (this.hero.power + (this.extra.power || 0)) * (this.brat > 0 ? 3 : 1); }
   get maxHearts() { return this.hero.hearts + (this.extra.hearts || 0) + (this.bonus || 0); }
@@ -52,7 +52,9 @@ class Player {
 
     this.reload -= dt; this.cd -= dt; this.guardT -= dt; this.brat -= dt; this.flow -= dt;
     if (this.bubble && (this.bubble.t -= dt) <= 0) this.bubble = null;
-    if (Input.pressed('ability') && !stun) { if (this.cd <= 0) { this.cd = ABILITY_CD; ABILITIES[this.heroId](this, g); } else g.sfx('no'); }
+    this.boardCd -= dt; if (this.board && (this.board.t -= dt) <= 0) { this.board = null; this.boardCd = 20; }
+    if (Input.pressed('board')) { const b = BOARDS[Save.data.board]; if (b && !this.board && this.boardCd <= 0) { this.board = { t: b.time * Meta.bonus(), id: Save.data.board }; g.sfx('slide'); } else g.sfx('no'); }
+    if (Input.pressed('ability') && !stun) { if (this.cd <= 0) { this.cd = ABILITY_CD; (ABILITIES[this.heroId] || ABILITIES[this.hero.like])(this, g); } else g.sfx('no'); }
     if (this.flow > 0) { this.inv = Math.max(this.inv, 0.05); g.parts.push({ x: this.x - this.dir * 6, y: this.y - 4 - Math.random() * 18, vx: -this.dir * 60, vy: 0, t: 0.35, c: ['M', 'P', 'R'][Math.floor(Math.random() * 3)], s: 3 }); }
     if (this.brat > 0 && Math.random() < 0.3) g.parts.push({ x: this.x + (Math.random() - 0.5) * 16, y: this.y - Math.random() * 24, vx: 0, vy: -40, t: 0.4, c: 'P' });
     if (Input.down('fire') && this.reload <= 0 && !stun) this.fire(g);
@@ -64,7 +66,7 @@ class Player {
     this.anim += Math.abs(this.vx) > 12 ? dt * Math.abs(this.vx) / 9 : dt * 2.2;
   }
   doJump(g, v) {
-    this.vy = -v; this.ground = false; this.coyote = 0; this.buffer = 0;
+    this.vy = -v * (1 + (this.shoes.jump || 0)); this.ground = false; this.coyote = 0; this.buffer = 0;
     g.dust(this.x, this.y, 4); g.sfx('jump');
   }
   fire(g) {
@@ -80,7 +82,9 @@ class Player {
   }
   draw(ctx) {
     if (this.inv > 0 && this.flow <= 0 && this.hurtT <= 0 && Math.floor(this.inv * 14) % 2) return;
-    Sprites.draw(ctx, heroSprite(this.heroId, this.frame(), this.hat), this.x, this.y + 2, { flip: this.dir < 0 });
+    Sprites.draw(ctx, heroSprite(this.heroId, this.frame(), this.hat), this.x, this.y + 2 - (this.board ? 4 : 0), { flip: this.dir < 0 });
+    if (this.board) Sprites.draw(ctx, 'board_' + this.board.id, this.x, this.y + 3);
+    if (Save.data.pet) Sprites.draw(ctx, petSprite(Save.data.pet, this.anim * 0.3), this.x - 26, this.y + 1 - (['spirit', 'dragon', 'robo'].includes(Save.data.pet) ? 24 : 0));
   }
 }
 

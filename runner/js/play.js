@@ -19,7 +19,7 @@ class Play {
   dust(x, y, n, c = 'W') { for (let i = 0; i < n; i++) this.parts.push({ x, y, vx: (Math.random() - 0.5) * (50 + n * 5), vy: -Math.random() * (40 + n * 4), t: 0.3 + Math.random() * 0.3, c, g: 220 }); }
   text(s, x, y, color = 'P') { this.texts.push({ s, x, y, color, t: 0.9 }); }
   addGift(n, x, y) {
-    n *= this.player.extra.gifts || 1;
+    n *= (this.player.extra.gifts || 1) * Meta.bonus();
     this.score += n; Save.data.bank += n; Save.store();
     this.sfx('gift'); this.text('+' + n, x, y - 6);
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; this.parts.push({ x, y, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, t: 0.3, c: i % 2 ? 'P' : 'W' }); }
@@ -36,6 +36,7 @@ class Play {
   hurt(src, type) {
     const p = this.player;
     if (p.inv > 0 || this.over) return;
+    if (p.board && type !== 'pit') { p.board = null; p.boardCd = 20; p.inv = 1.5; this.sfx('guard'); this.text('ДОСКА СПАСЛА!', p.x, p.y - 34, 'C'); this.dust(p.x, p.y, 20, 'O'); return; }
     if (type === 'mob' && p.extra.guard && p.guardT <= 0) {   // шапка Деда Мороза ловит удар моба
       p.guardT = 8; p.inv = 1; this.sfx('guard'); this.text('ШАПКА СПАСЛА!', p.x, p.y - 34, 'C'); this.dust(p.x, p.y - 20, 14, 'R');
       return;
@@ -49,7 +50,7 @@ class Play {
   heal(n) { const p = this.player; p.hearts = Math.min(p.maxHearts, p.hearts + n); this.sfx('heal'); this.text('+♥', p.x, p.y - 30, 'R'); }
   lose(type) {
     this.over = 0.7;
-    this.sfx('lose');
+    this.sfx('lose'); this.gained = Meta.xp(this.meters / 6 + this.score);
     this.deathText = { obstacle: 'НЕ ВПИСАЛСЯ В ПОВОРОТ', pit: 'ВОДИЧКА БОДРИТ', mob: 'МОБЫ СЕГОДНЯ ЗЛЫЕ', boss: 'БОСС ОКАЗАЛСЯ ДУШНЕЕ' }[type] || 'БЫВАЕТ';
     if (this.endless && this.meters > Save.data.best) { Save.data.best = this.meters; this.record = true; }
     Save.store();
@@ -136,6 +137,7 @@ class Play {
     UI.counter(ctx, 5, 5, this.score);
     if (!this.endless) for (let i = 0; i < p.maxHearts; i++) Sprites.draw(ctx, i < p.hearts ? 'icon_heart' : 'icon_heart_empty', 11 + i * 12, 33);
     // коронный приём и шапка-оберег
+    if (Save.data.board) { UI.frame(ctx, 5, 38, 46, 13, p.board ? 'D' : 'N', 'K'); Font.draw(ctx, 'G', 8, 41, { color: 'P' }); Sprites.draw(ctx, 'board_' + Save.data.board, 32, 50); if (p.boardCd > 0) { ctx.globalAlpha = 0.6; UI.box(ctx, 6, 39, 44 * p.boardCd / 20, 11, 'K'); ctx.globalAlpha = 1; } }
     const ay = this.endless ? 23 : 37, w = Font.width(p.hero.ability) + 20, k = Math.max(0, Math.min(1, 1 - p.cd / ABILITY_CD)), on = Math.max(p.brat, p.flow, p.hero === HEROES.capy ? this.slowT : 0) > 0;
     UI.frame(ctx, 5, ay, w, 13, k === 1 || on ? 'D' : 'N', 'K'); UI.box(ctx, 6, ay + 10, (w - 2) * k, 2, k === 1 ? 'P' : 'M');
     Font.draw(ctx, 'E', 9, ay + 2, { color: 'P' }); Font.draw(ctx, p.hero.ability, 18, ay + 2, { color: k === 1 || on ? 'W' : 'G' });

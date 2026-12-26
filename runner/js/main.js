@@ -1,4 +1,5 @@
 // Цикл с фиксированным шагом и стек сцен: обновляется верхняя, рисуются все
+let RES = 2;   // персонажи из архивов рисуются в полном разрешении
 const Game = {
   scenes: [], t: 0,
   get top() { return this.scenes[this.scenes.length - 1]; },
@@ -15,12 +16,13 @@ const Game = {
     Touch.sync(this.top);
     Input.endStep();
   },
-  draw() { for (const s of this.scenes) s.draw(this.ctx); },
+  draw() { this.ctx.setTransform(RES, 0, 0, RES, 0, 0); for (const s of this.scenes) s.draw(this.ctx); },
   fit() {
     // целый множитель держит пиксели ровными, но если он съедает много экрана, растягиваем до края
     const dpr = devicePixelRatio || 1;
     const k = Math.min(innerWidth * dpr / VIEW_W, innerHeight * dpr / VIEW_H);
     const s = (Math.floor(k) / k > 0.86 ? Math.floor(k) : k) / dpr;
+    const r = Math.max(2, Math.min(4, Math.ceil(s * dpr - 0.02))); if (r !== RES || this.canvas.width !== VIEW_W * r) { RES = r; this.canvas.width = VIEW_W * r; this.canvas.height = VIEW_H * r; this.ctx.imageSmoothingEnabled = false; Background.layers = null; Skins.cache.clear(); }
     this.canvas.style.width = VIEW_W * s + 'px';
     this.canvas.style.height = VIEW_H * s + 'px';
   },

@@ -3,7 +3,7 @@ const KEYMAP = {
   KeyA: ['left'], ArrowLeft: ['left'], KeyD: ['right'], ArrowRight: ['right'],
   Space: ['jump', 'ok'], KeyW: ['up'], ArrowUp: ['up'], KeyS: ['down'], ArrowDown: ['down'],
   KeyF: ['fire'], KeyJ: ['fire'], KeyE: ['ability'], KeyK: ['ability'], KeyQ: ['ability'],
-  Enter: ['ok'], NumpadEnter: ['ok'], Escape: ['pause'], KeyP: ['pause'], KeyM: ['mute'], KeyR: ['restart'],
+  Enter: ['ok'], NumpadEnter: ['ok'], Escape: ['pause'], KeyP: ['pause'], KeyM: ['mute'], KeyG: ['board'], KeyR: ['restart'],
 };
 const Input = {
   held: {}, edge: new Set(), click: null, mouse: { x: -1, y: -1, moved: false },
@@ -32,7 +32,7 @@ const Input = {
     addEventListener('keyup', e => (KEYMAP[e.code] || []).forEach(a => this.release(a, e.code)));
     const pos = e => {
       const r = canvas.getBoundingClientRect();
-      return { x: (e.clientX - r.left) * canvas.width / r.width, y: (e.clientY - r.top) * canvas.height / r.height };
+      return { x: (e.clientX - r.left) * VIEW_W / r.width, y: (e.clientY - r.top) * VIEW_H / r.height };
     };
     canvas.addEventListener('pointermove', e => { Object.assign(this.mouse, pos(e), { moved: true }); });
     canvas.addEventListener('pointerdown', e => {

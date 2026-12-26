@@ -51,6 +51,7 @@ class Gift extends Ent {
   update(dt, g) {
     this.t += dt;
     if (this.phys) { this.vy += 600 * dt; moveBody(this, dt, g.level); if (this.ground) this.vx *= 0.9; if (this.y > GROUND + 60) this.dead = true; }
+    const mg = (g.player.shoes.magnet || 0) + ((PETS[Save.data.pet] || {}).magnet || 0); if (mg && Math.hypot(g.player.x - this.x, g.player.y - 10 - this.y) < mg + 20) { this.x += (g.player.x - this.x) * dt * 10; this.y += (g.player.y - this.y) * dt * 10; }
     if (!(this.wait > 0) && overlap(this.box(), g.player.box())) { this.dead = true; g.addGift(1, this.x, this.y - 8); }
     this.wait -= dt;
   }

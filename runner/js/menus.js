@@ -7,9 +7,8 @@ class Title {
   items() {
     return [
       { label: 'БЕЖАТЬ', act: () => Game.go(new Play()) },
-      { label: 'ЛАРЁК', kind: 'alt', act: () => Game.push(new Shop(null)) },
-      { label: 'К БОЛЬШОЙ ИГРЕ', kind: 'alt', act: () => { location.href = '../index.html'; } },
-    ];
+      { label: 'ГЕРОИ: В БОЛЬШОЙ ИГРЕ', kind: 'alt', act: () => { location.href = '../index.html'; } },
+          ];
   }
   update(dt) { this.t += dt; this.menu.update(); }
   draw(ctx) {
@@ -20,8 +19,8 @@ class Title {
     Sprites.draw(ctx, heroSprite(Save.data.hero, 'run_' + (1 + Math.floor(this.t * 9) % 4), Save.data.hat), 60, GROUND + 2);
     Background.snow(ctx, 1 / 60, 30);
     UI.panel(ctx, 112, 18, 160, 78);
-    Font.draw(ctx, 'WINTER', 192, 32, { scale: 2, align: 'center', shadow: 'K' });
-    Font.draw(ctx, 'RUN', 192, 50, { scale: 3, align: 'center', color: 'M', shadow: 'D' });
+    Font.draw(ctx, 'MMR', 192, 26, { scale: 3, align: 'center', color: 'M', shadow: 'D' });
+    Font.draw(ctx, '.EXE', 192, 54, { scale: 2, align: 'center', shadow: 'K' });
     Font.draw(ctx, 'БЕСКОНЕЧНЫЙ ЗАБЕГ', 192, 80, { align: 'center', color: 'L' });
     this.menu.draw(ctx);
     UI.counter(ctx, 6, 6, Save.data.bank);
@@ -64,6 +63,7 @@ class GameOver {
     Font.draw(ctx, p.deathText, 192, 76, { align: 'center', color: 'L' });
     Sprites.draw(ctx, 'icon_gift', 160, 103); Font.draw(ctx, 'ПОДАРКИ: ' + p.score, 170, 94);
     Font.draw(ctx, p.endless ? `ДИСТАНЦИЯ: ${p.meters} М` : 'ВРЕМЯ: ' + DayCycle.clock(p.hour), 192, 108, { align: 'center' });
+    if (p.gained) Font.draw(ctx, `+${p.gained} MMR`, 192, 166, { align: 'center', color: 'C' });
     if (p.record) Font.draw(ctx, 'НОВЫЙ РЕКОРД!', 192, 120, { align: 'center', color: 'P' });
     this.menu.draw(ctx);
   }
