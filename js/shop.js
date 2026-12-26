@@ -9,14 +9,13 @@ class Shop {
   constructor(play) {
     this.play = play; this.t = 0; this.msg = null;
     const card = (type, id, i, y) => {
-      const cols = type === 'hero' && i >= 5 ? 6 : 5;
-      const step = cols === 6 ? 43 : 52;
-      return { type, id, ghost: true, x: 118 + (cols === 6 ? i - 5 : i) * step,
-        y, w: step - 5, h: type === 'hero' ? 39 : 25, act: () => this.take(type, id) };
+      const step = type === 'hero' ? 43 : 52;
+      return { type, id, ghost: true, x: 118 + i * step,
+        y, w: step - 5, h: type === 'hero' ? 56 : 41, act: () => this.take(type, id) };
     };
     this.menu = new Menu([
-      ...Object.keys(HEROES).map((id, i) => card('hero', id, i, i < 5 ? 26 : 69)),
-      ...[null, ...Object.keys(HATS)].map((id, i) => card('hat', id, i, 112)),
+      ...Object.keys(HEROES).map((id, i) => card('hero', id, i, 29)),
+      ...[null, ...Object.keys(HATS)].map((id, i) => card('hat', id, i, 92)),
       ...(play && !play.endless ? [{ label: 'КАКАО +1♥: 15', type: 'cocoa', x: 118, y: 193, w: 122, h: 14, act: () => this.cocoa() }] : []),
       { label: 'НАЗАД', kind: 'alt', type: 'back', x: 292, y: 193, w: 80, h: 14, act: () => this.close() },
     ]);
@@ -45,8 +44,7 @@ class Shop {
     const hero = cur.type === 'hero' ? cur.id : d.hero, hat = cur.type === 'hat' ? cur.id : d.hat, h = HEROES[hero], q = hat ? HATS[hat] : {};
     UI.frame(ctx, 14, 34, 94, 100, 'S', 'K'); UI.box(ctx, 15, 112, 92, 21, 'W'); UI.box(ctx, 15, 118, 92, 2, 'I');
     const pose = 'run_' + (1 + Math.floor(this.t * 8) % 4);
-    if (h.row !== undefined) Sprites.draw(ctx, kioskSprite(hero, pose, hat, 2), 60, 124);
-    else Sprites.draw(ctx, heroSprite(hero, pose, hat), 60, 124, { scale: 2 });
+    Sprites.draw(ctx, kioskSprite(hero, pose, hat, 2), 60, 124);
     Font.draw(ctx, h.name, 61, 40, { align: 'center', shadow: 'K' });
     // карточки
     this.menu.items.forEach((b, i) => {
@@ -54,9 +52,9 @@ class Shop {
       const hot = i === this.menu.i, isHero = b.type === 'hero', worn = d[b.type] === b.id, item = isHero ? HEROES[b.id] : HATS[b.id], own = !b.id || (isHero ? d.heroes : d.hats).includes(b.id);
       UI.frame(ctx, b.x - 1, b.y - 1, b.w + 2, b.h + 2, worn ? 'D' : 'S', hot ? 'P' : worn ? 'M' : 'K');
       const center = b.x + Math.round(b.w / 2);
-      if (isHero) Sprites.draw(ctx, heroSprite(b.id, hot ? pose : 'idle_1'), center, b.y + 29, { scale: .8 });
-      else Sprites.draw(ctx, 'hat_' + (b.id || 'none'), center, b.y + 13);
-      if (worn || own) Font.draw(ctx, worn ? 'НАДЕТО' : 'ЕСТЬ', center, b.y + b.h - 10, { align: 'center', color: worn ? 'C' : 'L' });
+      if (isHero) Sprites.draw(ctx, heroSprite(b.id, hot ? pose : 'idle_1'), center, b.y + 42, { scale: 1.15 });
+      else Sprites.draw(ctx, 'hat_' + (b.id || 'none'), center, b.y + 24, { scale: 1.5 });
+      if (worn || own) Font.draw(ctx, worn ? (isHero ? 'ВЫБРАН' : 'НАДЕТО') : 'ЕСТЬ', center, b.y + b.h - 10, { align: 'center', color: worn ? 'C' : 'L' });
       else { Sprites.draw(ctx, 'icon_gift', center - 10, b.y + b.h - 1); Font.draw(ctx, item.price, center - 2, b.y + b.h - 10, { color: d.bank >= item.price ? 'P' : 'G' }); }
     });
     // характеристики

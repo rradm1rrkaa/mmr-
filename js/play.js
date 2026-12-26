@@ -175,7 +175,7 @@ class Play {
     UI.counter(ctx, 5, 5, this.score);
     if (!this.endless) for (let i = 0; i < p.maxHearts; i++) Sprites.draw(ctx, i < p.hearts ? 'icon_heart' : 'icon_heart_empty', 11 + i * 12, 33);
     // коронный приём и шапка-оберег
-    const ay = this.endless ? 23 : 37, w = Font.width(p.hero.ability) + 20, k = Math.max(0, Math.min(1, 1 - p.cd / ABILITY_CD)), on = Math.max(p.brat, p.flow, p.hero === HEROES.capy ? this.slowT : 0) > 0;
+    const ay = this.endless ? 23 : 37, w = Font.width(p.hero.ability) + 20, k = Math.max(0, Math.min(1, 1 - p.cd / ABILITY_CD)), on = Math.max(p.brat, p.flow, p.hero === HEROES.fur ? this.slowT : 0) > 0;
     UI.frame(ctx, 5, ay, w, 13, k === 1 || on ? 'D' : 'N', 'K'); UI.box(ctx, 6, ay + 10, (w - 2) * k, 2, k === 1 ? 'P' : 'M');
     Font.draw(ctx, 'E', 9, ay + 2, { color: 'P' }); Font.draw(ctx, p.hero.ability, 18, ay + 2, { color: k === 1 || on ? 'W' : 'G' });
     if (p.extra.guard) { ctx.globalAlpha = p.guardT > 0 ? 0.35 : 1; Sprites.draw(ctx, 'hat_santa', 5 + w + 12, ay + 12); ctx.globalAlpha = 1; }

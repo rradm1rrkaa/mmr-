@@ -80,7 +80,7 @@ class Ending {
     Background.snow(ctx, 1 / 60, 0);
     Font.draw(ctx, '00:00', 192, 14, { align: 'center', color: 'P', shadow: 'K' });
     Font.draw(ctx, 'С НОВЫМ ГОДОМ!', 192, 28, { scale: 3, align: 'center', color: 'W', shadow: 'R' });
-    Font.draw(ctx, 'ТЫ УСПЕЛ' + (Save.data.hero === 'zaya' ? '' : ', ' + HEROES[Save.data.hero].name) + '!', 192, 56, { align: 'center', color: 'C', shadow: 'K' });
+    Font.draw(ctx, 'ТЫ УСПЕЛ, ' + HEROES[Save.data.hero].name + '!', 192, 56, { align: 'center', color: 'C', shadow: 'K' });
     this.menu.draw(ctx);
   }
 }

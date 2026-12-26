@@ -1,27 +1,29 @@
 // Атлас из архивов New Year и RGB. В каждом ряду два кадра ожидания,
 // четыре кадра бега, прыжок и приседание. У всех кадров общая линия стоп.
 const kioskAtlas = new Image();
-kioskAtlas.src = 'assets/kiosk-heroes.png?v=2';
+kioskAtlas.src = 'assets/kiosk-heroes.png?v=3';
 const kioskRoster = [
   ['vest', 'ЖИЛЕТ', 50, 21, 1, 4, 'ПРОБЬЁМСЯ СКВОЗЬ МЕТЕЛЬ!', 'ЛЕДЯНОЙ ЗАЛП', 'ПЯТЬ СНЕЖКОВ ПРОБИВАЮТ ВРАГОВ НАСКВОЗЬ'],
   ['hoodie', 'ХУДИ', 70, 24, 1, 3, 'ПОЙМАЙ МЕНЯ, ЕСЛИ СМОЖЕШЬ!', 'ИСКРА', 'РЫВОК С ЗАЩИТОЙ НА 4 СЕКУНДЫ'],
   ['fur', 'МЕХА', 90, 19, 1, 5, 'В ТАКОЙ ШУБЕ МОРОЗ НЕ СТРАШЕН!', 'ТЕПЛО', 'ВОССТАНАВЛИВАЕТ 2 СЕРДЦА В СЮЖЕТЕ И ЗАМЕДЛЯЕТ ВРАГОВ НА 3 СЕКУНДЫ'],
-  ['punk', 'ПАНК', 110, 21, 2, 3, 'ПОРА ДОБАВИТЬ ГРОМКОСТИ!', 'ГРОМКИЙ ЗВОН', 'УДАР ВОКРУГ ГЕРОЯ СБИВАЕТ СНАРЯДЫ'],
+  ['teacher', 'УЧИТЕЛЬ', 0, 20, 1, 3, 'ЗВОНОК ДЛЯ ВСЕХ!', 'ПЕРЕМЕНА', 'УДАР ВОКРУГ ГЕРОЯ СБИВАЕТ СНАРЯДЫ'],
   ['blond', 'БЛОНД', 130, 22, 1, 4, 'ПОДАРКИ САМИ СЕБЯ НЕ ДОСТАВЯТ!', 'СНЕГОПАД', 'ТРИ МОЩНЫХ СНЕЖКА ЛЕТЯТ СКВОЗЬ ВРАГОВ'],
   ['rgb', 'RGB', 160, 23, 2, 3, 'ВОСЕМЬ ЦВЕТОВ. ОДИН ГЕРОЙ.', 'СПЕКТР', 'ЗАЛП ИЗ ВОСЬМИ ЛУЧЕЙ И ЗАЩИТА НА 2 СЕКУНДЫ'],
 ];
+// Набор игры берём из атласа. Старые спрайты доступны только экспортёру.
+for (const id of Object.keys(HEROES)) delete HEROES[id];
 kioskRoster.forEach(([id, name, price, speed, power, hearts, desc, ability, abilityDesc], row) => {
   HEROES[id] = { name, price, speed, power, hearts, jump: 1, desc, ability, abilityDesc, row,
     lines: { intro: desc, boss: 'ПОРА ПРИМЕНИТЬ ПРИЁМ «' + ability + '»!', win: 'ЕЩЁ ОДИН ШАГ К НОВОМУ ГОДУ!' } };
 });
 
-// Координаты макушки в ячейке 128×192. Панк и RGB используют одну форму головы.
+// Координаты макушки в ячейке 128×192. Головной убор привязан к позе.
 // В беге голова наклоняется вправо, в прыжке поднимается, при приседании опускается.
 const headAnchors = {
   vest:   [66, 54],
   hoodie: [66, 52],
   fur:    [64, 56],
-  punk:   [60, 64],
+  teacher:[65, 52],
   blond:  [63, 49],
   rgb:    [60, 64],
 };
@@ -32,7 +34,7 @@ function kioskSprite(id, frame, hat, zoom = 1) {
   const row = id === 'rgb' ? (festive ? 13 : 5) + Math.floor(Game.t * 2) % 8 : HEROES[id].row;
   const key = ['kiosk', row, frame, hat, zoom].join('_');
   if (Sprites.cache[key]) return key;
-  if (!kioskAtlas.naturalWidth) return heroSprite('zaya', frame, hat);
+  if (!kioskAtlas.naturalWidth) return 'icon_gift';
   const cv = document.createElement('canvas');
   cv.width = 32 * zoom; cv.height = 36 * zoom;
   const ctx = cv.getContext('2d');
@@ -49,7 +51,7 @@ function kioskSprite(id, frame, hat, zoom = 1) {
     const [x, y] = headAnchors[id];
     const [dx, dy] = poseOffsets[col];
     const center = 4 + (x + dx) * 24 / 128;
-    const roundHead = id === 'punk' || id === 'rgb';
+    const roundHead = id === 'rgb';
     const depth = (hat === 'crown' ? (roundHead ? 3 : 2) : hat === 'ushanka' ? 4 : 3)
       - (crouch ? (hat === 'ushanka' ? 2 : 1) : 0);
     const bottom = 35 - height + (y + dy) * height / 192 + depth;
@@ -73,7 +75,6 @@ Object.assign(ABILITIES, {
   vest(p, g) { kioskVolley(p, g, 5, p.power); },
   hoodie(p, g) { p.flow = 4; g.sfx('flow'); },
   fur(p, g) { if (!g.endless) g.heal(2); g.slowT = 3; g.sfx('chill'); },
-  punk: ABILITIES.shlepa,
   blond(p, g) { kioskVolley(p, g, 3, p.power * 2); },
   rgb(p, g) { p.inv = 2; kioskVolley(p, g, 8, p.power); g.dust(p.x, p.y - 10, 16, 'M'); },
 });
