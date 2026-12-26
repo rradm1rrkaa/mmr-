@@ -35,15 +35,25 @@ const Game = {
     this.fit();
     addEventListener('resize', () => this.fit());
     Save.load();
-    this.go(new Title());
+    const query = new URLSearchParams(location.search);
+    const room = query.get('room');
+    if (query.has('host')) this.go(new RunRoom());
+    else if (/^0\d{4}$/.test(room)) this.go(new RunRoom(room));
+    else this.go(new Title());
     // свернули вкладку: ставим на паузу
-    const away = () => { Input.clear(); if (this.top instanceof Play && !this.top.over) this.push(new Pause(this.top)); };
+    const away = () => { Input.clear(); if (this.top instanceof Play && !this.top.room && !this.top.over) this.push(new Pause(this.top)); };
     addEventListener('blur', away);
     document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
     let last = performance.now(), acc = 0;
-    const loop = now => {
-      acc += Math.min(0.1, (now - last) / 1000); last = now;
+    const tick = now => {
+      acc += Math.min(this.top instanceof Race ? 1.5 : 0.1, Math.max(0, now - last) / 1000);
+      last = Math.max(last, now);
       while (acc >= 1 / 60) { this.step(); acc -= 1 / 60; }
+    };
+    // Сетевая гонка продолжается при переключении вкладок.
+    setInterval(() => { if (document.hidden && this.top instanceof Race) tick(performance.now()); }, 200);
+    const loop = now => {
+      tick(now);
       this.draw();
       requestAnimationFrame(loop);
     };

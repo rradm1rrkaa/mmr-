@@ -2,7 +2,9 @@ const HEART_INTERVAL = 1000;
 const HEART_OFFSET = VIEW_W - 28;
 // Бесконечный забег
 class Play {
-  constructor() {
+  constructor(room = null) {
+    this.room = room;
+    this.random = room ? rng(room.seed) : Math.random;
     this.endless = true;
     this.player = new Player(Save.data.hero, Save.data.hat);
     this.parts = []; this.texts = []; this.time = 0; this.nearDoor = null; this.gifts = 0; this.cam = 0; this.shake = 0; this.auto = 0; this.kills = 0; this.slowT = 0; this.nextMob = 9;
@@ -16,7 +18,7 @@ class Play {
     this.safe = { x: this.player.x, y: this.player.y };
   }
   build() {
-    this.builder = new Builder(Math.random, 1, 120); this.level = this.builder.level;
+    this.builder = new Builder(this.random, 1, 120); this.level = this.builder.level;
     this.hour = 6.6; this.player.x = 90;
     this.ents = this.level.ents.splice(0);
   }
@@ -28,7 +30,7 @@ class Play {
   }
   get speedLevel() { return Math.floor(this.score / 100); }
   get runSpeed() {
-    const base = 85 + this.player.speedStat * 1.5;
+    const base = 85 + (this.room ? this.room.speed : this.player.speedStat) * 1.5;
     // Каждая сотня ускоряет бег, но скорость остаётся ниже 235 пикселей/с.
     const level = this.speedLevel;
     return base + (235 - base) * level / (level + 11);
@@ -57,9 +59,9 @@ class Play {
   spawnMobs(dt) {
     this.nextMob -= dt;
     if (this.nextMob > 0 || false) return;
-    this.nextMob = 4.5 + Math.random() * 4;
+    this.nextMob = 4.5 + this.random() * 4;
     const x = this.cam + VIEW_W + 40, solid = this.level.solids.some(s => s.type === 'ground' && s.x < x - 20 && s.x + s.w > x + 20);
-    this.ents.push(Math.random() < 0.5 || !solid ? new Mob('crow', x, GROUND - 15) : new Mob('courier', x));
+    this.ents.push(this.random() < 0.5 || !solid ? new Mob('crow', x, GROUND - 15) : new Mob('courier', x));
   }
   hurt(src, type) {
     const p = this.player;
@@ -86,8 +88,8 @@ class Play {
   }
   update(dt) {
     const p = this.player;
-    if (this.over) { this.over -= dt; this.updateParts(dt); this.shake -= dt; if (this.over <= 0) { this.over = 1e-9; this.sfx('over'); Game.push(new GameOver(this)); } return; }
-    if (Input.pressed('pause') || (Input.click && Input.click.x > 362 && Input.click.y < 22)) return Game.push(new Pause(this));
+    if (this.over) { this.over -= dt; this.updateParts(dt); this.shake -= dt; if (this.over <= 0) { this.over = 1e-9; this.sfx('over'); if (this.room) this.room.finish(this); else Game.push(new GameOver(this)); } return; }
+    if (Input.pressed('pause') || (Input.click && Input.click.x > 362 && Input.click.y < 22)) return this.room ? this.room.finish(this) : Game.push(new Pause(this));
     this.nearDoor = null;
     this.time += dt; this.banner -= dt; this.shake -= dt;
     this.advance(dt);
@@ -132,7 +134,7 @@ class Play {
           this.nextClearing += HEART_INTERVAL;
         }
         b.chunk();
-        b.go(this.auto * (0.35 + Math.random() * 0.4));
+        b.go(this.auto * (0.35 + this.random() * 0.4));
       }
       if (this.score >= this.nextHeart) {
         this.ents.push(new GoldenHeart(this.nextHeart * 10 + HEART_OFFSET));
@@ -170,6 +172,7 @@ class Play {
     }
     for (const e of this.ents) if (e.x > cam - 60 && e.x < cam + VIEW_W + 60) e.draw(ctx, this);
     this.trail.draw(ctx, this.player.heroId);
+    if (this.room) this.room.drawPeers(ctx, this);
     this.player.draw(ctx);
     this.drawParts(ctx);
     ctx.restore();
@@ -216,7 +219,9 @@ class Play {
     Font.draw(ctx, 'ОЧКИ ' + this.score, 254, 8, { color: 'W' });
     UI.box(ctx, 250, 17, this.score % 100, 2, 'M');
     if (this.speedNotice > 0) Font.draw(ctx, 'СКОРОСТЬ +', 300, 25, { align: 'center', color: 'P', shadow: 'K' });
-    UI.frame(ctx, 363, 5, 16, 15, 'N', 'K'); UI.box(ctx, 368, 9, 2, 7, 'W'); UI.box(ctx, 372, 9, 2, 7, 'W');
+    UI.frame(ctx, 363, 5, 16, 15, 'N', 'K');
+    if (this.room) Font.draw(ctx, 'X', 371, 9, { align: 'center' });
+    else { UI.box(ctx, 368, 9, 2, 7, 'W'); UI.box(ctx, 372, 9, 2, 7, 'W'); }
     if (this.banner > 0) {
       const y = 60 - Math.max(0, this.banner - 2.6) * 160;
       Font.draw(ctx, 'БЕСКОНЕЧНЫЙ ЗАБЕГ', 192, y, { align: 'center', color: 'P', shadow: 'K' });
