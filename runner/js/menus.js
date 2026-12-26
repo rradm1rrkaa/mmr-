@@ -50,7 +50,7 @@ class Pause {
 class GameOver {
   constructor(play) {
     this.play = play; this.t = 0;
-    this.menu = new Menu(stack(192, 134, 96, [
+    this.menu = new Menu(stack(192, 145, 96, [
       { label: 'ЗАНОВО', act: () => play.restart() },
       { label: 'МЕНЮ', kind: 'alt', act: () => Game.go(new Title()) },
     ], 19));
@@ -58,13 +58,13 @@ class GameOver {
   update(dt) { this.t += dt; if (this.t < 0.35) return; if (Input.pressed('restart')) return this.play.restart(); this.menu.update(); }
   draw(ctx) {
     const p = this.play;
-    UI.dim(ctx, Math.min(0.6, this.t * 2)); UI.panel(ctx, 102, 38, 180, 138);
+    UI.dim(ctx, Math.min(0.6, this.t * 2)); UI.panel(ctx, 102, 32, 180, 158);
     Font.draw(ctx, 'GAME OVER', 192, 54, { scale: 2, align: 'center', color: 'R', shadow: 'K' });
     Font.draw(ctx, p.deathText, 192, 76, { align: 'center', color: 'L' });
     Sprites.draw(ctx, 'icon_gift', 160, 103); Font.draw(ctx, 'ПОДАРКИ: ' + p.gifts, 170, 94);
     Font.draw(ctx, p.endless ? `ДИСТАНЦИЯ: ${p.meters} М` : 'ВРЕМЯ: ' + DayCycle.clock(p.hour), 192, 108, { align: 'center' });
-    if (p.gained) Font.draw(ctx, `+${p.gained} MMR`, 192, 166, { align: 'center', color: 'C' });
-    if (p.record) Font.draw(ctx, 'НОВЫЙ РЕКОРД!', 192, 120, { align: 'center', color: 'P' });
+    Font.draw(ctx, `+${p.gained ?? 0} MMR`, 192, 121, { align: 'center', color: 'C' });
+    if (p.record) Font.draw(ctx, 'НОВЫЙ РЕКОРД!', 192, 133, { align: 'center', color: 'P' });
     this.menu.draw(ctx);
   }
 }

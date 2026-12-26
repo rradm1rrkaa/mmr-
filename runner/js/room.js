@@ -151,7 +151,7 @@ class RunRoom {
     }
   }
   finish(game) {
-    this.result = game.meters + ' М   +' + game.gifts + ' ПОДАРКОВ';
+    this.result = game.meters + ' М   +' + game.gifts + ' ПОДАРКОВ' + (game.gained == null ? '' : '   +' + game.gained + ' MMR');
     Game.go(this);
     if (this.host) { this.me.active = false; this.sync(); }
     else this.link.cast({ t: 'done', seed: this.seed });
