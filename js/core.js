@@ -1,5 +1,6 @@
 // Ядро: экран, ввод, цикл игры
 const VIEW_W = 480, VIEW_H = 270, TILE = 16;
+let RES = 2;   // физических пикселей холста на один игровой: мир остаётся пиксельным, а персонажи рисуются в полном качестве
 
 const KEYMAP = {
   KeyA: ['left'], ArrowLeft: ['left'], KeyD: ['right'], ArrowRight: ['right'],
@@ -7,7 +8,7 @@ const KEYMAP = {
   Space: ['jump', 'ok'], Enter: ['ok'], NumpadEnter: ['ok'], KeyE: ['use'],
   KeyQ: ['ability'], KeyF: ['item'], KeyC: ['nextitem'], KeyR: ['swap'], ShiftLeft: ['dash'], ShiftRight: ['dash'],
   Digit1: ['slot1', 'd1'], Digit2: ['slot2', 'd2'], Digit3: ['slot3', 'd3'], Digit4: ['d4'], Digit5: ['d5'], Digit6: ['d6'], Digit7: ['d7'], Digit8: ['d8'], Digit9: ['d9'], Digit0: ['d0'],
-  Tab: ['journal'], KeyJ: ['journal'], Escape: ['pause'], KeyP: ['pause'], KeyM: ['mute'], Backspace: ['back'], KeyT: ['chat'],
+  Tab: ['journal'], KeyJ: ['journal'], Escape: ['pause'], KeyP: ['pause'], KeyM: ['mute'], Backspace: ['back'], KeyT: ['chat'], KeyG: ['board'],
 };
 const Input = {
   held: {}, edge: new Set(), click: null, wheel: 0, mouse: { x: 240, y: 135, moved: false }, usedMouse: false, last: '',
@@ -56,7 +57,7 @@ const Game = {
     Input.endStep();
   },
   draw() {
-    this.ctx.setTransform(1, 0, 0, 1, 0, 0); this.ctx.globalAlpha = 1;
+    this.ctx.setTransform(RES, 0, 0, RES, 0, 0); this.ctx.globalAlpha = 1;
     for (const s of this.scenes) s.draw(this.ctx);
     this.cursor(this.ctx);
   },
@@ -71,11 +72,13 @@ const Game = {
   fit() {
     const dpr = devicePixelRatio || 1, k = Math.min(innerWidth * dpr / VIEW_W, innerHeight * dpr / VIEW_H);
     const s = (Math.floor(k) / k > 0.88 ? Math.floor(k) : k) / dpr;
+    const real = s * dpr, r = Math.max(2, Math.min(4, Math.ceil(real - 0.02))); if (r !== RES || this.canvas.width !== VIEW_W * r) { RES = r; this.canvas.width = VIEW_W * r; this.canvas.height = VIEW_H * r; this.ctx.imageSmoothingEnabled = false; Light.buf = null; Skins.cache.clear(); }
+    this.canvas.style.imageRendering = Math.abs(real - Math.round(real)) < 0.02 ? 'pixelated' : 'auto';
     this.canvas.style.width = VIEW_W * s + 'px'; this.canvas.style.height = VIEW_H * s + 'px';
   },
   start() {
     this.canvas = document.getElementById('game'); this.ctx = this.canvas.getContext('2d'); this.ctx.imageSmoothingEnabled = false;
-    Input.init(this.canvas); Touch.init(); this.fit(); addEventListener('resize', () => this.fit());
+    Input.init(this.canvas); Touch.init(); Save.load(); this.fit(); addEventListener('resize', () => this.fit());
     for (const e of ['keydown', 'pointerdown']) addEventListener(e, () => Sound.unlock());
     Save.load(); Story.load(); this.go(new Title());
     const room = new URLSearchParams(location.search).get('room'); if (/^\d{5}$/.test(room || '')) this.push(new NetMenu('', room));

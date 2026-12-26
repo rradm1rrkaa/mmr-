@@ -5,7 +5,7 @@ const Light = {
   spots: new Map(), buf: null,
   init() {
     if (this.buf) return;
-    this.buf = [0, 1, 2].map(() => { const c = document.createElement('canvas'); c.width = VIEW_W; c.height = VIEW_H; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return x; });
+    this.buf = [RES, 1, RES].map(k => { const c = document.createElement('canvas'); c.width = VIEW_W * k; c.height = VIEW_H * k; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return x; });
   },
   spot(r, color) {
     const key = r + color; let c = this.spots.get(key); if (c) return c;
@@ -21,7 +21,7 @@ const Light = {
   // paint рисует мир на прозрачном слое, lights: [{x, y, r, c, k}] в экранных координатах
   render(ctx, ambient, lights, paint) {
     this.init(); const [a, l, o] = this.buf;
-    a.setTransform(1, 0, 0, 1, 0, 0); a.globalAlpha = 1; a.clearRect(0, 0, VIEW_W, VIEW_H); paint(a);
+    a.setTransform(RES, 0, 0, RES, 0, 0); a.globalAlpha = 1; a.clearRect(0, 0, VIEW_W, VIEW_H); paint(a);
     l.globalCompositeOperation = 'source-over'; l.globalAlpha = 1; l.fillStyle = ambient; l.fillRect(0, 0, VIEW_W, VIEW_H);
     l.globalCompositeOperation = 'lighter';
     for (const s of lights) {
@@ -29,8 +29,8 @@ const Light = {
       l.globalAlpha = clamp(s.k ?? 1, 0, 1); l.drawImage(this.spot(Math.round(s.r), s.c), Math.round(s.x - s.r), Math.round(s.y - s.r));
     }
     o.globalCompositeOperation = 'copy'; o.drawImage(a.canvas, 0, 0);
-    o.globalCompositeOperation = 'multiply'; o.drawImage(l.canvas, 0, 0);
+    o.globalCompositeOperation = 'multiply'; o.drawImage(l.canvas, 0, 0, o.canvas.width, o.canvas.height);
     o.globalCompositeOperation = 'destination-in'; o.drawImage(a.canvas, 0, 0);
-    ctx.drawImage(o.canvas, 0, 0);
+    ctx.drawImage(o.canvas, 0, 0, VIEW_W, VIEW_H);
   },
 };
