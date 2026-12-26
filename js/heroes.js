@@ -63,7 +63,6 @@ function paintHero(g, h, frame, hat) {
 
 const HATS = {};
 function heroSprite(hero, frame, hat) {
-  if (HEROES[hero].row !== undefined) return kioskSprite(hero, frame, hat);
   const name = `hero_${hero}_${frame}` + (hat ? '_' + hat : '');
   if (!Sprites.defs[name]) Sprites.def(name, 32, 36, g => paintHero(g, HEROES[hero], frame, hat));
   return name;

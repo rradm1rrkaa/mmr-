@@ -81,19 +81,4 @@ Sprites.def('dungeon_door', 58, 70, g => {
   g.rect(25, 6, 9, 7, 'W').rect(26, 8, 2, 2, 'K').rect(31, 8, 2, 2, 'K').rect(27, 13, 5, 1, 'W').rect(24, 4, 11, 3, 'R').rect(24, 6, 11, 1, 'I');
   g.outline();
 });
-Sprites.def('dungeon_bg', VIEW_W, VIEW_H, g => {
-  const r = rng(9);
-  g.rect(0, 0, VIEW_W, VIEW_H, 'N');
-  for (let y = 0; y < GROUND; y += 12) {
-    g.rect(0, y, VIEW_W, 1, 'K');
-    for (let x = (y / 12 % 2) * 13; x < VIEW_W; x += 26) { g.rect(x, y, 1, 12, 'K'); if (r() < 0.2) g.rect(x + 1, y + 1, 25, 11, r() < 0.5 ? '#333c66' : '#242b4a'); if (r() < 0.3) g.rect(x + 4, y + 3, 6, 1, 'S'); }
-  }
-  for (const x of [118, 266]) { g.disc(x, 62, 17, 'K', 18).rect(x - 17, 62, 35, 30, 'K').disc(x, 63, 14, 'B', 15).rect(x - 14, 63, 29, 26, 'B').rect(x - 14, 78, 29, 11, 'W').disc(x + 3, 58, 4, 'P'); for (const i of [-9, 0, 9]) g.rect(x + i, 46, 2, 45, 'K'); g.rect(x - 14, 68, 29, 2, 'K').rect(x - 18, 90, 37, 3, 'W'); }
-  for (const x of [0, 370]) g.rect(x, 0, 14, GROUND, 'S').rect(x + (x ? 0 : 12), 0, 2, GROUND, 'K');
-  for (let y = 8; y < GROUND; y += 16) for (const x of [0, 370]) g.rect(x, y, 14, 1, 'N');
-  for (let x = 14; x < 370; x += 9) { const h = 4 + r() * 12; for (let y = 0; y < h; y++) g.rect(x + y * 0.3, y, 7 - 7 * y / h, 1, y < 3 ? 'W' : 'G'); }
-  g.rect(0, GROUND - 1, VIEW_W, 40, 'S').rect(0, GROUND - 1, VIEW_W, 2, 'I');
-  for (let y = GROUND + 9; y < VIEW_H; y += 10) g.rect(0, y, VIEW_W, 1, 'K');
-  for (let x = 0; x < VIEW_W; x += 24) g.rect(x, GROUND + 1, 1, 9, 'K').rect(x + 12, GROUND + 10, 1, 9, 'K').rect(x, GROUND + 20, 1, 9, 'K').rect(x + 3, GROUND + 2, 8, 1, 'B');
-});
 if (typeof module !== 'undefined') globalThis.BOSS_ART = true;
