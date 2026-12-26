@@ -30,12 +30,21 @@ class Helper extends Ent {
   }
   draw(c) { Sprites.draw(c, 'helper', this.x, this.y + 12, { flip: false }); } light() { return { x: this.x, y: this.y, r: 44, c: 'M', k: 0.8 }; } overlay(c) { if (this.bub) UI.bubble(c, this.bub.s, this.x, this.y - 18, 'C'); }
 }
+function freezeScreen(w, x, y, pull) {
+  for (const e of w.ents) {
+    if (e.dead || e.x < x || e.x > x + VIEW_W || e.y < y || e.y > y + VIEW_H + e.h) continue;
+    if (e.enemy) e.ice = Math.max(e.ice || 0, 4);
+    if (e.freeze) e.freeze(4, w);
+    if (pull && e instanceof GiftPick) e.pull = true;
+  }
+}
+
 Object.assign(ABILITIES, {
   danila(p, w) { for (const e of w.ents) if (e instanceof Helper) e.dead = true; w.add(new Helper(p)); w.sfx('magic'); w.ring(p.x, p.y - 20, 60, 'M'); p.bubble = { s: 'Помощник, ко мне!', t: 1.2 }; },
-  vest(p, w) { p.shield = 60; w.sfx('guard'); w.ring(p.x, p.y - 12, 80, 'C'); for (const e of w.targetsFor({ owner: w.me })) if (!e.peer && Math.hypot(e.x - p.x, e.y - p.y) < 85) e.hit(14 * p.power, w, { x: p.x, push: 260, owner: w.me }); },
-  hoodie(p, w) { p.bubble = { s: 'СОЛО!', t: 1.2 }; for (let i = 0; i < 5; i++) { const o = { x: p.x, y: p.y - 12, ang: i / 5 * 6.283 + p.ang, k: p.power, owner: w.me, seed: 1 }; fireWeapon(w, 'mic', o); if (w.net) w.net.fired('mic', o); } },
-  blond(p, w) { p.buffs.energy = 8 * Meta.bonus(); for (const s of p.st.slots) if (s) s.ammo += Math.ceil(WEAPONS[s.id].ammo * 0.4); p.st.snow = SNOW_MAX; w.sfx('chest'); w.text('ЗАРЯДЫ ПОПОЛНЕНЫ', p.x, p.y - 50, 'P'); w.ring(p.x, p.y - 12, 60, 'P'); },
-  fur(p, w) { w.sfx('ice'); w.ring(p.x, p.y - 12, 230, 'P'); for (const e of w.ents) if (Math.hypot(e.x - p.x, e.y - p.y) < 260) { if (e.enemy && !e.id2) e.ice = 4; if (e.freeze) e.freeze(4, w); if (e instanceof GiftPick) { e.pull = true; } } },
+  vest(p, w) { p.buffs.armor = 7; w.sfx('guard'); w.ring(p.x, p.y - 12, 80, 'C'); },
+  hoodie(p, w) { p.bubble = { s: 'СОЛО!', t: 1.2 }; for (let i = 0; i < 6; i++) { const o = { x: p.x, y: p.y - 12, ang: i / 6 * 6.283 + p.ang, k: p.power, owner: w.me, seed: 1 }; fireWeapon(w, 'mic', o); if (w.net) w.net.fired('mic', o); } },
+  blond(p, w) { p.buffs.rapid = 8; p.reload = p.empty = 0; for (const s of p.st.slots) if (s) s.ammo = Math.max(s.ammo, WEAPONS[s.id].ammo); p.st.snow = SNOW_MAX; w.sfx('chest'); w.text('ЗАРЯДЫ ПОПОЛНЕНЫ', p.x, p.y - 50, 'P'); w.ring(p.x, p.y - 12, 60, 'P'); },
+  fur(p, w) { w.sfx('ice'); w.ring(p.x, p.y - 12, 230, 'C'); freezeScreen(w, w.cam.x, w.cam.y, true); },
   punk(p, w) { p.bubble = { s: 'РАЗНОС!', t: 1.2 }; w.shake = 0.3; for (let i = 0; i < 5; i++) { const o = { x: p.x, y: p.y - 14, ang: p.ang + (i - 2) * 0.16, k: p.power * 0.6, owner: w.me, seed: i }; fireWeapon(w, 'salut', o); if (w.net) w.net.fired('salut', o); } },
   chroma(p, w) { p.buffs.pelmeni = Math.max(p.buffs.pelmeni || 0, 8); p.buffs.energy = Math.max(p.buffs.energy || 0, 8); p.buffs.rainbow = 8; w.sfx('flow'); p.bubble = { s: 'РАДУГА!', t: 1.4 }; },
 });

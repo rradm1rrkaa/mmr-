@@ -29,7 +29,7 @@ class Mob extends Ent {
   update(dt, w) {
     this.t += dt; this.flash -= dt; this.wait -= dt; this.aggro -= dt;
     if (this.burn > 0) { this.burn -= dt; if (Math.random() < dt * 9) { this.hp -= 1.5; w.parts.push({ x: this.x + (Math.random() - 0.5) * this.w, y: this.y - this.h / 2, vx: 0, vy: -40, t: 0.4, c: pick(['O', 'P', 'R']) }); if (this.hp <= 0) return this.kill(w); } }
-    if (this.ice > 0) { this.ice -= dt; this.touch(w); return; }
+    if (this.ice > 0) { this.ice -= dt; return; }
     if (this.slow > 0) { this.slow -= dt; dt *= 0.45; }
     const p = w.nearest(this), dx = p ? p.x - this.x : 999, dy = p ? p.y - 10 - (this.y - this.h / 2) : 999, dist = Math.hypot(dx, dy), sees = p && dist < 230 && (dist < 60 || w.map.clear(this.x, this.y - this.h / 2, p.x, p.y - 10));
     if (sees) this.aggro = Math.max(this.aggro, 2); const on = this.aggro > 0 && p;
@@ -54,7 +54,7 @@ class Mob extends Ent {
   fly(dt, w, max) { const v = Math.hypot(this.vx, this.vy); if (v > max) { this.vx *= max / v; this.vy *= max / v; } this.vx *= 1 - dt * 0.8; this.vy *= 1 - dt * 0.8; if (Math.abs(this.vx) > 6) this.dir = Math.sign(this.vx); const x = this.x + this.vx * dt, y = this.y + this.vy * dt; if (w.map.solidPx(x, this.y - 4)) this.vx *= -0.7; else this.x = x; if (w.map.solidPx(this.x, y) || w.map.solidPx(this.x, y - this.h)) this.vy *= -0.7; else this.y = y; }
   gunman(dt, w, p, dx, dy, dist, on, sees) { this.vx *= 0.8; if (w.net && !w.pvp && dist > 190) { this.dir = Math.sign(dx) || 1; if (this.ground && this.wall) this.vy = -290; this.vx = this.dir * 42; return; } if (!sees && !(p && p.sprite)) return; this.dir = Math.sign(dx) || 1; if (this.wait > 0) return; this.wait = 1.7; for (const a of [0]) { const T = clamp(dist / 230, 0.35, 1.2), vx = dx / T, vy = dy / T - 0.5 * 300 * T; w.enemyShot(this.x + this.dir * 10, this.y - 12, vx, vy + a, { spr: 'b_snow', grav: 300, dmg: 12, life: 3 }); } w.sfx('throw'); }
   mine(dt, w, p, dx, dy, dist) { if (this.mode) { this.vy += 500 * dt; this.y += this.vy * dt; if (w.map.solidPx(this.x, this.y)) this.kill(w); return; } if (p && Math.abs(dx) < 26 && p.y > this.y && dist < 170) { this.mode = 1; w.sfx('tick'); } }
-  touch(w) { const p = w.player; if (this.dead || p.gone || p.hidden || !overlap(this.box(), p.box())) return; if (p.buffs.flow > 0) return this.hit(30, w, { x: p.x, push: 200 }); if (this.kind === 'mine') return this.kill(w); if (p.vy > 60 && p.y < this.y - this.h + 10) { p.vy = -260; p.launched = true; p.jumps = 0; w.sfx('stomp'); return this.hit(16, w, { x: p.x }); } p.hit(this.m.dmg, w, { x: this.x, mob: true }); }
+  touch(w) { const p = w.player; if (this.ice > 0 || this.dead || p.gone || p.hidden || !overlap(this.box(), p.box())) return; if (p.buffs.flow > 0) return this.hit(30, w, { x: p.x, push: 200 }); if (this.kind === 'mine') return this.kill(w); if (p.vy > 60 && p.y < this.y - this.h + 10) { p.vy = -260; p.launched = true; p.jumps = 0; w.sfx('stomp'); return this.hit(16, w, { x: p.x }); } p.hit(this.m.dmg, w, { x: this.x, mob: true }); }
   sprite() { const f = 1 + Math.floor(this.t * (this.kind === 'courier' ? 12 : this.m.fly ? 9 : 6)) % 2; return this.kind === 'penguin' && this.mode ? 'mob_penguin_slide' : this.kind === 'slime' ? 'mob_slime_' + (this.ground ? 1 : 2) : `mob_${this.kind}_${f}`; }
   draw(c, w) {
     if (this.kind === 'mine' && !this.mode) UI.box(c, this.x, this.y - 60, 1, 40, 'K');
@@ -72,7 +72,7 @@ class Pick extends Ent {
 }
 class GiftPick extends Pick {
   constructor(x, y) { super(x, y, true); this.n = 1 + Math.floor(Math.random() * 4); }
-  update(dt, w) { this.phys(dt, w); const p = w.player, d = Math.hypot(p.x - this.x, p.y - 10 - this.y); if (!(this.wait > 0) && d < (this.pull ? 400 : 46 + p.bo.magnet)) { this.x += (p.x - this.x) * dt * 9; this.y += (p.y - 8 - this.y) * dt * 9; } if (this.touching(w)) { this.dead = true; w.gift(1, this.x, this.y); } }
+  update(dt, w) { this.phys(dt, w); const p = w.player, d = Math.hypot(p.x - this.x, p.y - 10 - this.y); if (!(this.wait > 0) && d < (this.pull ? Infinity : 46 + p.bo.magnet)) { this.x += (p.x - this.x) * dt * 9; this.y += (p.y - 8 - this.y) * dt * 9; } if (this.touching(w)) { this.dead = true; w.gift(1, this.x, this.y); } }
   draw(c) { Sprites.draw(c, 'icon_gift2', this.x, this.y + 1); }
 }
 class ItemPick extends Pick {

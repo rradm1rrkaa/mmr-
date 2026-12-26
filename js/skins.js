@@ -16,7 +16,7 @@ const rarityColor = (r, t = Date.now() / 1000) => r === 'chroma' ? HUES[Math.flo
 const PEOPLE = {
   danila: { skin: 'teacher', name: 'ДАНИЛА', rarity: 'common', speed: 20, power: 1, hearts: 3, base: 'java', ability: 'ВЫЗОВ ИИ', like: 'zaya',
     desc: 'Преподаватель. Стреляет строками на Java, строки компилируются сами', abilityDesc: 'ИИ-помощник 15 секунд стреляет, лечит и подсказывает' },
-  vest: { skin: 'vest', name: 'ЖИЛЕТ', rarity: 'rare', speed: 21, power: 1, hearts: 4, ability: 'БРОНЯ', like: 'capy', desc: 'В тёплом жилете не страшен ни мороз, ни моб', abilityDesc: 'Щит на 60 урона и толчок вокруг' },
+  vest: { skin: 'vest', name: 'ЖИЛЕТ', rarity: 'rare', speed: 21, power: 1, hearts: 4, ability: 'БРОНЯ', like: 'capy', desc: 'В тёплом жилете не страшен ни мороз, ни моб', abilityDesc: 'Полная защита от урона на 7 секунд' },
   hoodie: { skin: 'hoodie', name: 'ХУДИ', rarity: 'super', speed: 23, power: 1, hearts: 3, ability: 'СОЛО', like: 'macan', desc: 'Очки на голове, музыка внутри', abilityDesc: 'Звуковые волны во все стороны' },
   blond: { skin: 'blond', name: 'СВИТЕР', rarity: 'epic', speed: 22, power: 2, hearts: 3, ability: 'ХИТ', like: 'madk1d', desc: 'Свитер вязала бабушка, поэтому он непробиваем', abilityDesc: 'Пополняет заряды и ускоряет стрельбу на 8 секунд' },
   fur: { skin: 'fur', name: 'МЕХА', rarity: 'mythic', speed: 22, power: 2, hearts: 4, ability: 'БЛЕСК', like: 'capy', desc: 'Входит в комнату, и все замирают. Буквально', abilityDesc: 'Замораживает всех на экране и стягивает подарки' },

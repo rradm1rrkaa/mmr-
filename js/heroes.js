@@ -69,3 +69,14 @@ function heroSprite(hero, frame, hat) {
 }
 
 if (typeof module !== 'undefined') Object.assign(globalThis, { HEROES, HATS, HERO_FRAMES, heroSprite });
+
+// Отпечатки лап расходятся от Шлёпы в обе стороны.
+function pawStrike(world, x, y) {
+  for (const dir of [-1, 1]) {
+    const rows = ['..PP.PP..', '..PP.PP..', 'PP.....PP', 'PP.WWW.PP', '..WWWWW..', '.WWPPPWW.', '.WPPPPPW.', '..WW.WW..'];
+    rows.forEach((row, j) => [...row].forEach((c, i) => {
+      if (c !== '.') world.parts.push({ x: x + dir * (12 + i * 2), y: y - 24 + j * 2,
+        vx: dir * 240, vy: -12, t: 0.36, s: 2, c });
+    }));
+  }
+}

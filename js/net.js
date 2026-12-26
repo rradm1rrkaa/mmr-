@@ -17,7 +17,7 @@ class NetWorld extends World {
   // ---- отправка
   tell(m, fast) { this.link.cast(m, fast); }
   fired(id, o) { this.tell({ t: 'f', w: id, x: Math.round(o.x), y: Math.round(o.y), a: +o.ang.toFixed(3), k: +o.k.toFixed(2), s: o.seed }); }
-  ability(h) { this.tell({ t: 'q', h, x: Math.round(this.player.x), y: Math.round(this.player.y), a: +this.player.ang.toFixed(3), k: +this.player.power.toFixed(2) }); }
+  ability(h) { this.tell({ t: 'q', h, cx: this.cam.x, cy: this.cam.y, x: Math.round(this.player.x), y: Math.round(this.player.y), a: +this.player.ang.toFixed(3), k: +this.player.power.toFixed(2) }); }
   hitMob(id, d, s) { this.tell({ t: 'h', h: 1, i: id, d: +d.toFixed(1), v: s.vx ? Math.sign(s.vx) : 0, p: s.push || 0, s: s.slow || 0, b: s.burn || 0, x: s.x ? Math.round(s.x) : undefined }); }
   foeShot(x, y, vx, vy, o) { this.tell({ t: 'e', x: Math.round(x), y: Math.round(y), vx: Math.round(vx), vy: Math.round(vy), o: { spr: o.spr, grav: o.grav, dmg: o.dmg, life: o.life } }); }
   add(e) { if (e instanceof Pick && !(e instanceof GiftPick) && !(e instanceof Heart) && !e.nid) { e.nid = this.me + '_' + this.nid++; this.tell({ t: 'k', n: e.nid, g: e.gun ? 1 : 0, i: e.id, a: e.ammo, x: Math.round(e.x), y: Math.round(e.y) }); } if (e.enemy && this.host && !e.id) e.id = ++this.nid; e.always = true; return super.add(e); }
@@ -33,7 +33,7 @@ class NetWorld extends World {
     switch (m.t) {
       case 'hi': this.peers.set(from, new Peer(from, { hero: HEROES[m.hero] ? m.hero : 'zaya', hat: HATS[m.hat] ? m.hat : null, ny: !!m.ny, pet: PETS[m.pet] ? m.pet : null })); this.say(this.name(from) + ' В ИГРЕ'); this.sfx('pickup'); if (this.host) this.sync(); break;
       case 'l': this.peers.delete(m.id); break;
-      case 'p': if (P) { const [x, y, vx, vy, a, f, d, g, hp, mx, c, dead, sh] = m.d; Object.assign(P, { tx: x, ty: y, vx, vy, ang: a / 100, f: FR[f] || 'idle_1', dir: d, gun: WEAPONS[g] ? g : 'snow', hp, max: mx, crouch: !!c, h: c ? 12 : 21, shield: sh }); if (P.gone && !dead) { P.x = x; P.y = y; } P.gone = !!dead; } break;
+      case 'p': if (P) { const [x, y, vx, vy, a, f, d, g, hp, mx, c, dead, sh, frozen] = m.d; Object.assign(P, { tx: x, ty: y, vx, vy, ang: a / 100, f: FR[f] || 'idle_1', dir: d, gun: WEAPONS[g] ? g : 'snow', hp, max: mx, crouch: !!c, h: c ? 12 : 21, shield: sh, frozen }); if (P.gone && !dead) { P.x = x; P.y = y; } P.gone = !!dead; } break;
       case 'f': if (WEAPONS[m.w]) { if (P) P.recoil = 0.08; fireWeapon(this, m.w, { x: m.x, y: m.y, ang: m.a, k: clamp(m.k, 0, 8), owner: from, seed: m.s, ghost: true }); } break;
       case 'q': this.peerAbility(from, m); break;
       case 'th': super.add(Object.assign(new Thrown('petard', m.x, m.y, m.vx, m.vy), { update(dt, w) { this.owner = from; const b = w.boom; w.boom = (x, y, r, d) => b.call(w, x, y, r, d, { team: 'p', owner: from, ghost: true }); Thrown.prototype.update.call(this, dt, w); delete w.boom; } })); break;
@@ -48,7 +48,14 @@ class NetWorld extends World {
       case 'c': if (P) P.bubble = { s: String(m.s).slice(0, 24), t: 2.4 }; break;
     }
   }
-  peerAbility(id, m) { const P = this.peers.get(id); if (!P || !HEROES[m.h]) return; const near = this.pvp && !this.player.gone && Math.hypot(m.x - this.player.x, m.y - this.player.y) < 110; if (m.h === 'zaya') for (let i = -3; i <= 3; i++) this.shots.push(new Shot(m.x, m.y - 10, Math.cos(m.a + i * 0.12) * 380, Math.sin(m.a + i * 0.12) * 380, { team: 'p', owner: id, ghost: true, dmg: 16 * clamp(m.k, 0, 8), spr: 'b_carrot', pierce: true, life: 0.8, r: 4 })); if (m.h === 'shlepa') { this.ring(m.x, m.y - 10, 110, 'P'); this.sfx('slap'); if (near) this.player.hit(40, this, { x: m.x, push: 240, owner: id, team: 'p' }); } if (m.h === 'macan') { P.bubble = { s: 'БРАТ.', t: 1.6 }; this.sfx('brat'); } if (m.h === 'madk1d') P.bubble = { s: 'ФЛОУ!', t: 1 }; if (m.h === 'capy') P.bubble = { s: 'ЧИЛЛ.', t: 1.4 }; if (HEROES[m.h].skin) { P.bubble = { s: HEROES[m.h].ability + '!', t: 1.4 }; this.ring(m.x, m.y - 12, 60, 'C'); } }
+  peerAbility(id, m) { const P = this.peers.get(id); if (!P || !HEROES[m.h]) return; const near = this.pvp && !this.player.gone && Math.hypot(m.x - this.player.x, m.y - this.player.y) < 110; if (m.h === 'zaya') for (let i = -3; i <= 3; i++) this.shots.push(new Shot(m.x, m.y - 10, Math.cos(m.a + i * 0.12) * 380, Math.sin(m.a + i * 0.12) * 380, { team: 'p', owner: id, ghost: true, dmg: 16 * clamp(m.k, 0, 8), spr: 'b_carrot', pierce: true, life: 0.8, r: 4 })); if (m.h === 'fur' && Number.isFinite(m.cx) && Number.isFinite(m.cy)) {
+      if (this.host && !this.pvp) freezeScreen(this, m.cx, m.cy, false);
+      const p = this.player;
+      if (this.pvp && !p.gone && !(p.buffs.armor > 0) && p.x >= m.cx && p.x <= m.cx + VIEW_W && p.y >= m.cy && p.y <= m.cy + VIEW_H + p.h) p.frozen = 4;
+    }
+    if (m.h === 'shlepa') {
+      for (const s of this.shots) if ((s.team === 'e' || (this.pvp && s.owner !== id)) && Math.hypot(s.x - m.x, s.y - m.y) < 120) s.dead = true;
+      pawStrike(this, m.x, m.y); this.ring(m.x, m.y - 10, 110, 'P'); this.sfx('slap'); if (near) this.player.hit(40, this, { x: m.x, push: 240, owner: id, team: 'p' }); } if (m.h === 'macan') { P.bubble = { s: 'БРАТ.', t: 1.6 }; this.sfx('brat'); } if (m.h === 'madk1d') P.bubble = { s: 'ФЛОУ!', t: 1 }; if (m.h === 'capy') P.bubble = { s: 'ЧИЛЛ.', t: 1.4 }; if (HEROES[m.h].skin) { P.bubble = { s: HEROES[m.h].ability + '!', t: 1.4 }; this.ring(m.x, m.y - 12, 60, 'C'); } }
   mobs(list) { const seen = new Set(); for (const [id, k, x, y, hp, dir, mode, ice, big] of list) { seen.add(id); let e = this.ents.find(q => q.id === id && q.enemy); if (!e) { if (!KINDS[k]) continue; e = new Mob(KINDS[k], x, y); e.id = id; e.always = true; if (big) e.elite(); super.add(e); } Object.assign(e, { tx: x, ty: y, hp, dir, mode, ice: ice ? 1 : 0 }); } for (const e of this.ents) if (e.enemy && !seen.has(e.id)) { e.dead = true; this.puff(e.x, e.y - e.h / 2, 14); this.sfx('hit'); } }
   say(s) { this.feed.push({ s, t: 4.5 }); if (this.feed.length > 5) this.feed.shift(); }
   killed(id, by) { if (this.host) { if (this.pvp && this.state === 'play') { if (by !== undefined && by !== null && by !== id && this.score[by] !== undefined) this.score[by]++; if (this.score[by] >= GOAL) { this.state = 'end'; this.win = by; this.stateT = 0; } } this.sync(); } if (this.pvp && by === this.me && id !== this.me) this.say('+' + Meta.xp(25) + ' MMR'); this.say(by !== undefined && by !== null && by !== id ? `${this.name(by)} > ${this.name(id)}` : this.name(id) + ' УПАЛ'); }
@@ -63,7 +70,7 @@ class NetWorld extends World {
     this.stateT += dt; for (const p of this.peers.values()) { p.update(dt); p.recoil = (p.recoil || 0) - dt; p.flash = (p.flash || 0) - dt; } for (const f of this.feed) f.t -= dt; this.feed = this.feed.filter(f => f.t > 0);
     if (this.player.gone && this.state === 'play' && (this.respawn -= dt) <= 0) this.restartMe();
     if (Input.pressed('chat')) Game.push(new Emotes(this));
-    const p = this.player; if ((this.sendT -= dt) <= 0) { this.sendT = 0.05; this.tell({ t: 'p', d: [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, Math.round(p.vx), p.ground ? 0 : Math.round(p.vy), Math.round(p.ang * 100), FR.indexOf(p.frame()), p.dir, p.weapon().id, Math.ceil(p.hp), p.maxHp, p.crouch ? 1 : 0, p.gone ? 1 : 0, p.shield > 0 ? 1 : 0] }, true); }
+    const p = this.player; if ((this.sendT -= dt) <= 0) { this.sendT = 0.05; this.tell({ t: 'p', d: [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, Math.round(p.vx), p.ground ? 0 : Math.round(p.vy), Math.round(p.ang * 100), FR.indexOf(p.frame()), p.dir, p.weapon().id, Math.ceil(p.hp), p.maxHp, p.crouch ? 1 : 0, p.gone ? 1 : 0, p.shield > 0 || p.buffs.armor > 0 ? 1 : 0, p.frozen > 0 ? 1 : 0] }, true); }
     if (!this.host) return;
     if (this.state === 'end') { if (this.stateT > 8) { this.state = 'play'; this.stateT = 0; this.wave = 0; this.waveT = 6; this.treeHp = TREE_HP; for (const k in this.score) this.score[k] = 0; for (const e of this.ents) if (e.enemy) e.dead = true; this.restartMe(); this.sync(); } return; }
     if ((this.crateT -= dt) <= 0) { this.crateT = this.pvp ? 5 : 9; if (this.ents.filter(e => e.nid).length < 9) { const [x, y] = pick(this.map.drops), a = [x * 16, y * 16]; this.add(Math.random() < 0.62 ? new GunPick(pick(RARE), a[0], a[1], null, true) : new ItemPick(pick(['tangerine', 'cocoa', 'plaid', 'pelmeni', 'energy', 'petard']), a[0], a[1], true)); } }

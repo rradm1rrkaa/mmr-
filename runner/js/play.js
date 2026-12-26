@@ -65,7 +65,7 @@ class Play {
   }
   hurt(src, type) {
     const p = this.player;
-    if (p.inv > 0 || this.over) return;
+    if (p.armor > 0 || p.inv > 0 || this.over) return;
     if (p.board && type !== 'pit') { p.board = null; p.boardCd = 20; p.inv = 1.5; this.sfx('guard'); this.text('ДОСКА СПАСЛА!', p.x, p.y - 34, 'C'); this.dust(p.x, p.y, 20, 'O'); return; }
     if (type === 'mob' && p.extra.guard && p.guardT <= 0) {   // шапка Деда Мороза ловит удар моба
       p.guardT = 8; p.inv = 1; this.sfx('guard'); this.text('ШАПКА СПАСЛА!', p.x, p.y - 34, 'C'); this.dust(p.x, p.y - 20, 14, 'R');
@@ -201,7 +201,7 @@ class Play {
     UI.box(ctx, 6, 64, 60 * fill, 2, empty ? 'P' : 'M');
     // коронный приём и шапка-оберег
     if (Save.data.board) { UI.frame(ctx, 5, 70, 46, 13, p.board ? 'D' : 'N', 'K'); Font.draw(ctx, 'G', 8, 73, { color: 'P' }); Sprites.draw(ctx, 'board_' + Save.data.board, 32, 82); if (p.boardCd > 0) { ctx.globalAlpha = 0.6; UI.box(ctx, 6, 71, 44 * p.boardCd / 20, 11, 'K'); ctx.globalAlpha = 1; } }
-    const ay = 37, w = Font.width(p.hero.ability) + 20, k = Math.max(0, Math.min(1, 1 - p.cd / ABILITY_CD)), on = Math.max(p.brat, p.flow, (p.hero.like === 'capy' || p.hero === HEROES.capy) ? this.slowT : 0) > 0;
+    const ay = 37, w = Font.width(p.hero.ability) + 20, k = Math.max(0, Math.min(1, 1 - p.cd / ABILITY_CD)), on = Math.max(p.brat, p.flow, p.armor, p.rapid, p.rainbow, this.slowT) > 0;
     UI.frame(ctx, 5, ay, w, 13, k === 1 || on ? 'D' : 'N', 'K'); UI.box(ctx, 6, ay + 10, (w - 2) * k, 2, k === 1 ? 'P' : 'M');
     Font.draw(ctx, 'E', 9, ay + 2, { color: 'P' }); Font.draw(ctx, p.hero.ability, 18, ay + 2, { color: k === 1 || on ? 'W' : 'G' });
     if (p.extra.guard) { ctx.globalAlpha = p.guardT > 0 ? 0.35 : 1; Sprites.draw(ctx, 'hat_santa', 5 + w + 12, ay + 12); ctx.globalAlpha = 1; }

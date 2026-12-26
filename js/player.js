@@ -69,7 +69,7 @@ class Player {
   shoot(w) {
     if (!Input.down('fire') || this.reload > 0 || this.hurtT > 0 || this.frozen > 0 || w.peace) return;
     const s = this.weapon(), W = WEAPONS[s.id]; if (s.base) { if (this.st[s.id] < 1) { this.reload = 0.45; this.empty = 0.4; w.sfx('empty'); w.text(s.id === 'snow' ? 'НЕТ СНЕЖКОВ: СЛЕПИ ИЗ СУГРОБА (E)' : 'КОМПИЛЯЦИЯ...', this.x, this.y - 48, 'R'); return; } this.st[s.id]--; }
-    const [x, y] = this.shoulder(); this.reload = W.rate * (this.buffs.energy > 0 ? 0.65 : 1); this.recoil = 0.08;
+    const [x, y] = this.shoulder(); this.reload = W.rate * (this.buffs.rapid > 0 ? 0.5 : this.buffs.energy > 0 ? 0.65 : 1); this.recoil = 0.08;
     const o = { x, y, ang: this.ang, k: this.power, owner: w.me, seed: Math.floor(Math.random() * 1000) }; fireWeapon(w, s.id, o); if (w.net) w.net.fired(s.id, o);
     if (this.buffs.brat > 0 && Math.random() < 0.4) w.text('БРАТ', x + Math.cos(this.ang) * 24, y + Math.sin(this.ang) * 24, 'P');
     w.noise(this.x, this.y, s.base ? 90 : 220);
@@ -89,7 +89,7 @@ class Player {
   }
   heal(n, w) { this.hp = Math.min(this.maxHp, this.hp + n); w.text('+' + n, this.x, this.y - 30, 'M'); for (let i = 0; i < 8; i++) w.parts.push({ x: this.x + (Math.random() - 0.5) * 16, y: this.y - Math.random() * 20, vx: 0, vy: -36, t: 0.6, c: 'M' }); }
   hit(dmg, w, src = {}) {
-    if (this.inv > 0 || this.buffs.flow > 0 || this.gone || this.hidden || w.over || w.peace) return;
+    if (this.buffs.armor > 0 || this.inv > 0 || this.buffs.flow > 0 || this.gone || this.hidden || w.over || w.peace) return;
     dmg = Math.round(dmg);
     if (this.board && !(src.team === 'p')) return breakBoard(this, w);
     if (src.mob && this.extra.guard && this.guardT <= 0) { this.guardT = 8; this.inv = 0.8; w.text('ШАПКА СПАСЛА!', this.x, this.y - 34, 'C'); return w.sfx('guard'); }
@@ -103,7 +103,7 @@ class Player {
     if (this.hurtT > 0) return 'hurt'; if (this.climb) return Math.floor(this.anim) % 2 ? 'run_2' : 'run_4'; if (!this.ground) return 'jump'; if (this.crouch) return 'crouch';
     return Math.abs(this.vx) > 12 ? 'run_' + (1 + ((Math.floor(this.anim) % 4) + 4) % 4) : 'idle_' + (1 + ((Math.floor(this.anim) % 2) + 2) % 2);
   }
-  draw(c, w) { if (this.gone || this.hidden || (this.inv > 0 && this.hurtT <= 0 && this.dash <= 0 && Math.floor(this.inv * 14) % 2)) return; drawHero(c, { hero: this.heroId, hat: this.hat, ny: nyOn(this.heroId), board: this.board && this.board.id, x: this.x, y: this.y, dir: this.dir, f: this.frame(), ang: this.ang, gun: this.weapon().id, crouch: this.crouch, recoil: this.recoil, climb: this.climb, shield: this.shield, frozen: this.frozen }, w); }
+  draw(c, w) { if (this.gone || this.hidden || (this.inv > 0 && this.hurtT <= 0 && this.dash <= 0 && Math.floor(this.inv * 14) % 2)) return; drawHero(c, { hero: this.heroId, hat: this.hat, ny: nyOn(this.heroId), board: this.board && this.board.id, x: this.x, y: this.y, dir: this.dir, f: this.frame(), ang: this.ang, gun: this.weapon().id, crouch: this.crouch, recoil: this.recoil, climb: this.climb, shield: this.buffs.armor > 0 || this.shield, frozen: this.frozen }, w); }
 }
 function drawHero(c, p, w) {
   const sk = HEROES[p.hero].skin, up = p.board ? 7 : 0;
@@ -118,6 +118,6 @@ const ABILITIES = {
   zaya(p, w) { for (let i = -3; i <= 3; i++) w.shots.push(new Shot(p.x, p.y - 10, Math.cos(p.ang + i * 0.12) * 380, Math.sin(p.ang + i * 0.12) * 380, { team: 'p', owner: w.me, dmg: 16 * p.power, spr: 'b_carrot', pierce: true, life: 0.8, r: 4 })); w.sfx('throw'); w.text('ХРУСТЬ!', p.x, p.y - 36, 'O'); },
   macan(p, w) { p.buffs.brat = 6; p.bubble = { s: 'БРАТ.', t: 1.6 }; w.sfx('brat'); w.puff(p.x, p.y - 14, 16, 'Y'); },
   madk1d(p, w) { p.buffs.flow = 4; p.bubble = { s: 'ФЛОУ!', t: 1 }; w.sfx('flow'); },
-  shlepa(p, w) { w.sfx('slap'); w.shake = 0.35; w.text('ШЛЁП!', p.x, p.y - 40, 'P'); w.ring(p.x, p.y - 10, 110, 'P'); for (const e of w.targetsFor({ owner: w.me })) if (Math.hypot(e.x - p.x, e.y - p.y) < 110) e.hit(48 * p.power, w, { x: p.x, y: p.y, push: 240, owner: w.me }); for (const s of w.shots) if (s.team === 'e' && Math.hypot(s.x - p.x, s.y - p.y) < 120) s.dead = true; },
+  shlepa(p, w) { pawStrike(w, p.x, p.y); w.sfx('slap'); w.shake = 0.35; w.text('ШЛЁП!', p.x, p.y - 40, 'P'); w.ring(p.x, p.y - 10, 110, 'P'); for (const e of w.targetsFor({ owner: w.me })) if (Math.hypot(e.x - p.x, e.y - p.y) < 110) e.hit(48 * p.power, w, { x: p.x, y: p.y, push: 240, owner: w.me }); for (const s of w.shots) if ((s.team === 'e' || (w.pvp && s.owner !== w.me)) && Math.hypot(s.x - p.x, s.y - p.y) < 120) s.dead = true; },
   capy(p, w) { w.slowT = 5; p.bubble = { s: 'ЧИЛЛ.', t: 1.4 }; p.heal(30, w); w.sfx('chill'); },
 };

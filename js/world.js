@@ -35,7 +35,7 @@ class World {
     for (let i = 0; i < 34; i++) { const a = Math.random() * 6.28, v = 40 + Math.random() * 190; this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, t: 0.25 + Math.random() * 0.5, c: pick(['R', 'O', 'P', 'W', 'S', 'M']), g: 160, s: 2 + (i % 3) }); }
     if (src.safe) src = { ...src, me: 1 };
     if (!src.ghost) for (const e of this.targetsFor(src)) if (e !== this.player && !e.dead && Math.hypot(e.x - x, e.y - e.h / 2 - y) < r + e.w / 2) e.hit(dmg * (1 - Math.hypot(e.x - x, e.y - e.h / 2 - y) / r * 0.4), this, { x, y, push: 170, boom: 1, owner: src.owner });
-    const p = this.player, d = Math.hypot(p.x - x, p.y - 10 - y); if (d < r + 4 && !src.safe) { const mine = src.team === 'p' && (src.owner === undefined || src.owner === this.me); if (mine) { p.vx += Math.sign(p.x - x || 1) * 160; p.vy = -230; p.launched = true; p.hit(10, this, {}); } else if (src.team !== 'p' || this.pvp) p.hit(dmg * (1 - d / r * 0.4), this, { x, push: 200, owner: src.owner, team: src.team }); }
+    const p = this.player, d = Math.hypot(p.x - x, p.y - 10 - y); if (d < r + 4 && !src.safe && !(p.buffs.armor > 0)) { const mine = src.team === 'p' && (src.owner === undefined || src.owner === this.me); if (mine) { p.vx += Math.sign(p.x - x || 1) * 160; p.vy = -230; p.launched = true; p.hit(10, this, {}); } else if (src.team !== 'p' || this.pvp) p.hit(dmg * (1 - d / r * 0.4), this, { x, push: 200, owner: src.owner, team: src.team }); }
     const R = Math.ceil(r / TILE); let broke = false; const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
     for (let j = ty - R; j <= ty + R; j++) for (let i = tx - R; i <= tx + R; i++) if (this.map.at(i, j) === T.BREAK && i >= 0 && Math.hypot(i * TILE + 8 - x, j * TILE + 8 - y) < r + 12) { this.map.setTile(i, j, T.AIR); this.puff(i * TILE + 8, j * TILE + 8, 6, 'G'); broke = true; if (!this.net) Story.s.flags[`br_${this.mapId}_${i}_${j}`] = 1; }
     if (broke) this.sfx('land');
@@ -55,7 +55,7 @@ class World {
     p.update(dt, this);
     if (p.fell || p.y > this.map.ph + 30) { p.fell = false; p.inv = 0; p.x = this.safe[0]; p.y = this.safe[1]; p.vx = p.vy = 0; p.hit(20, this, {}); }
     if (p.ground && !p.onOneway && this.map.solidPx(p.x - 14, p.y + 4) && this.map.solidPx(p.x + 14, p.y + 4) && this.map.atPx(p.x, p.y - 4) !== T.SPIKE) this.safe = [p.x, p.y];
-    if (this.map.atPx(p.x, p.y - 3) === T.SPIKE && p.inv <= 0) { p.hit(18, this, {}); p.vy = -270; p.launched = true; }
+    if (this.map.atPx(p.x, p.y - 3) === T.SPIKE && !(p.buffs.armor > 0) && p.inv <= 0) { p.hit(18, this, {}); p.vy = -270; p.launched = true; }
     if (this.map.atPx(p.x, p.y - 8) === T.FAKE) this.reveal(Math.floor(p.x / TILE), Math.floor((p.y - 8) / TILE));
     p.x = clamp(p.x, 6, this.map.pw - 6);
     const slow = this.slowT > 0; this.slowT -= dt; const guest = this.net && !this.net.host;
@@ -158,7 +158,7 @@ class World {
     // доска
     if (Save.data.board && !this.pvp) { const bx = 372, r = p.board ? p.board.t / (p.board.b.time * Meta.bonus()) : p.boardCd > 0 ? 1 - p.boardCd / 14 : 1; UI.frame(ctx, bx, H - 28, 48, 22, p.board ? 'D' : 'N', r === 1 && !p.board ? 'P' : 'K'); Font.draw(ctx, 'G', bx + 3, H - 26, { color: 'P' }); Sprites.draw(ctx, 'board_' + Save.data.board, bx + 27, H - 13); UI.box(ctx, bx + 2, H - 10, 44 * r, 2, p.board ? 'C' : 'M'); }
     const lv = Meta.level(); UI.frame(ctx, 6, 24, 74, 11, 'N', 'K'); UI.box(ctx, 7, 32, 72 * lv.x / lv.need, 2, 'P'); Font.draw(ctx, 'MMR ' + Save.data.mmr, 9, 25, { color: Meta.rank().c }); if (Meta.isSnow()) { ctx.drawImage(Sprites.get('icon_snowday'), 84, 23); Font.draw(ctx, 'x5 MMR', 99, 26, { color: 'C', shadow: 'K' }); }
-    let bx = 8; for (const [b, n, c] of [['energy', 'ЭНЕРГИЯ', 'M'], ['pelmeni', 'УРОН x2', 'O'], ['brat', 'БРАТ x3', 'P'], ['flow', 'ФЛОУ', 'R'], ['rainbow', 'РАДУГА', 'C']]) if (p.buffs[b] > 0) { const s = n + ' ' + Math.ceil(p.buffs[b]); Font.draw(ctx, s, bx, H - 45, { color: c, shadow: 'K' }); bx += Font.width(s) + 10; }
+    let bx = 8; for (const [b, n, c] of [['armor', 'ЩИТ', 'C'], ['rapid', 'ХИТ', 'P'], ['energy', 'ЭНЕРГИЯ', 'M'], ['pelmeni', 'УРОН x2', 'O'], ['brat', 'БРАТ x3', 'P'], ['flow', 'ФЛОУ', 'R'], ['rainbow', 'РАДУГА', 'C']]) if (p.buffs[b] > 0) { const s = n + ' ' + Math.ceil(p.buffs[b]); Font.draw(ctx, s, bx, H - 45, { color: c, shadow: 'K' }); bx += Font.width(s) + 10; }
     UI.counter(ctx, 6, 6, Save.data.bank); UI.frame(ctx, VIEW_W - 22, 5, 16, 15, 'N', 'K'); UI.box(ctx, VIEW_W - 17, 9, 2, 7, 'W'); UI.box(ctx, VIEW_W - 13, 9, 2, 7, 'W');
     this.hudTop(ctx);
     if (this.boss && !this.boss.dead && !this.boss.quiet) { const b = this.boss; Font.draw(ctx, b.name, 240, 26, { align: 'center', shadow: 'K' }); UI.frame(ctx, 129, 35, 222, 9, 'K', 'W'); UI.box(ctx, 130, 36, 220 * clamp(b.hp / b.max, 0, 1), 7, 'R'); UI.box(ctx, 130, 36, 220 * clamp(b.hp / b.max, 0, 1), 2, 'O'); if (b.guarded && b.guarded()) UI.box(ctx, 130, 41, 220, 2, 'C'); }

@@ -10,6 +10,7 @@ class Mob extends Ent {
   }
   edge(g) { const x = this.x + this.dir * 14; return !g.level.solids.some(s => s.x <= x && s.x + s.w >= x && s.y >= this.y - 3 && s.y < this.y + 20); }
   update(dt, g) {
+    if (this.ice > 0) { this.ice -= dt; return; }
     this.t += dt; this.flash -= dt; this.wait -= dt;
     const p = g.player, d = p.x - this.x;
     if (this.kind === 'crow') { this.x -= 74 * dt; this.y = this.baseY = this.baseY || this.y; this.y += Math.sin(this.t * 3) * 2; }
@@ -48,7 +49,15 @@ class Mob extends Ent {
     const n = this.kind === 'penguin' && this.slide > 0 ? 'mob_penguin_slide' : this.kind === 'slime' ? 'mob_slime_' + (this.ground ? 1 : 2) : `mob_${this.kind}_${f}`;
     Sprites.draw(ctx, n, this.x, this.y + 2, { flip: this.dir > 0, flash: this.flash > 0 });
   }
-  overlay(ctx) { if (this.honk > 0) UI.bubble(ctx, 'ДОРОГУ! ЗАКАЗ!', this.x, this.y - 38); }
+  overlay(ctx) {
+    if (this.ice > 0) {
+      ctx.save(); ctx.globalAlpha = 0.6;
+      UI.frame(ctx, this.x - this.w / 2 - 3, this.y - this.h - 4, this.w + 6, this.h + 6, 'C', 'W');
+      UI.box(ctx, this.x - this.w / 2, this.y - this.h, 2, this.h / 2, 'W');
+      ctx.restore();
+      return;
+    }
+    if (this.honk > 0) UI.bubble(ctx, 'ДОРОГУ! ЗАКАЗ!', this.x, this.y - 38); }
 }
 class Snowball extends Ent {
   constructor(x, y, dir, dmg, opt = {}) {

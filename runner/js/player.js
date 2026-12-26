@@ -10,12 +10,12 @@ class Player {
     this.dir = 1; this.ground = true; this.coyote = 0; this.buffer = 0; this.anim = 0;
     this.crouching = false; this.inv = 0; this.hurtT = 0; this.jumps = 0; this.reload = 0; this.snowballs = SNOWBALL_LIMIT;
     this.cd = 0; this.brat = 0; this.flow = 0; this.guardT = 0; this.bubble = null;
-    this.bonus = 0;
+    this.bonus = 0; this.armor = this.rapid = this.rainbow = 0;
     this.hearts = this.maxHearts; this.board = null; this.boardCd = 0; this.shoes = SHOES[Save.data.shoes] || {};
   }
   get extra() { return nyOn(this.heroId) ? HATS.santa : (this.hat && HATS[this.hat]) || {}; }
   get speedStat() { return this.hero.speed + (this.extra.speed || 0); }
-  get power() { return (this.hero.power + (this.extra.power || 0)) * (this.brat > 0 ? 3 : 1); }
+  get power() { return (this.hero.power + (this.extra.power || 0)) * (this.brat > 0 ? 3 : 1) * (this.rainbow > 0 ? 2 : 1); }
   get maxHearts() { return 3; }
   // переодевание в ларьке посреди уровня
   wear(heroId, hat) {
@@ -27,6 +27,11 @@ class Player {
   box() { return { x: this.x - this.w / 2, y: this.y - this.h, w: this.w, h: this.h }; }
 
   update(dt, g) {
+    for (const key of ['armor', 'rapid', 'rainbow']) this[key] = Math.max(0, this[key] - dt);
+    if (this.rainbow > 0) {
+      if (this.rainbow <= 4 && this.rainbow + dt > 4) g.heal(1);
+      g.parts.push({ x: this.x, y: this.y - Math.random() * 22, vx: 0, vy: -15, t: 0.3, c: HUES[Math.floor(this.rainbow * 10) % 8] });
+    }
     const stun = this.hurtT > 0;
     let ax = 0;
     if (!stun) ax = (Input.down('right') ? 1 : 0) - (Input.down('left') ? 1 : 0);
@@ -34,7 +39,7 @@ class Player {
     this.h = this.crouching ? 11 : 20;
     if (ax) this.dir = ax;
     let target = ax * this.maxSpeed * (this.crouching ? 0.55 : 1);
-    if (g.auto) { target = g.auto + ax * 45; this.dir = 1; }   // забег: мир гонит вперёд сам
+    if (g.auto) { target = g.auto + ax * 45 + (this.rainbow > 0 ? 35 : 0); this.dir = 1; }   // забег: мир гонит вперёд сам
     const acc = this.ground ? 900 : 620;
     if (!stun) this.vx += Math.max(-acc * dt, Math.min(acc * dt, target - this.vx));
 
@@ -77,7 +82,7 @@ class Player {
   }
   fire(g) {
     if (this.reload > 0 || !this.snowballs) return;
-    this.reload = --this.snowballs ? 0.3 : SNOWBALL_COOLDOWN; g.sfx('throw');
+    this.reload = --this.snowballs ? (this.rapid > 0 ? 0.15 : 0.3) : SNOWBALL_COOLDOWN; g.sfx('throw');
     g.ents.push(new Snowball(this.x + this.dir * 9, this.y - (this.crouching ? 3 : 9), this.dir, this.power, this.brat > 0 ? { word: 'БРАТ', pierce: true, life: 1.1 } : {}));
   }
   frame() {
@@ -88,6 +93,11 @@ class Player {
     return 'idle_' + (1 + Math.floor(this.anim) % 2);
   }
   draw(ctx) {
+    if (this.armor > 0) {
+      ctx.save(); ctx.globalAlpha = 0.36;
+      UI.frame(ctx, this.x - 14, this.y - 34, 28, 37, 'C', 'W');
+      ctx.restore();
+    }
     if (this.inv > 0 && this.flow <= 0 && this.hurtT <= 0 && Math.floor(this.inv * 14) % 2) return;
     Sprites.draw(ctx, heroSprite(this.heroId, this.frame(), this.hat), this.x, this.y + 2 - (this.board ? 4 : 0), { flip: this.dir < 0 });
     if (this.board) Sprites.draw(ctx, 'board_' + this.board.id, this.x, this.y + 3);

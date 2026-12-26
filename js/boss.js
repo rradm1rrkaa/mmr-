@@ -20,6 +20,7 @@ class Boss extends Ent {
     if (this.hp <= 0) { this.hp = 0; this.dying = 1.7; this.bub = null; this.alpha = 1; w.shots.forEach(q => { if (q.team === 'e') q.dead = true; }); w.ents.forEach(e => { if (e.hazard || (e.enemy && e !== this)) e.dead = true; }); w.sfx('bossdown'); w.shake = 0.7; }
   }
   update(dt, w) {
+    if (this.ice > 0 && !this.dying) { this.ice -= dt; return; }
     this.t += dt; this.flash -= dt; this.stompCd -= dt; if (this.bub && (this.bub.t -= dt) <= 0) this.bub = null; if (this.quiet) { this.quiet = false; return; }
     if (this.dying !== undefined) { this.dying -= dt; this.pose = 'tired'; if (Math.random() < 0.35) { w.puff(this.x + (Math.random() - 0.5) * 50, this.y - Math.random() * 56, 7, pick(['W', 'P', 'M', 'R'])); w.sfx('hit'); } if (this.dying <= 0) this.end(w); return; }
     if (this.pause > 0) { this.pause -= dt; return; }
@@ -76,6 +77,12 @@ class Boss extends Ent {
   draw(c, w) {
     if (w.map.clockFace && 0) return; const p = this.id === 'dino' ? 'idle_' + (this.ground && Math.floor(this.t * 6) % 2 ? 2 : 1) : this.pose === 'idle' ? 'idle_' + (1 + Math.floor(this.t * 2.5) % 2) : this.kneel ? 'tired' : this.pose; c.globalAlpha = this.alpha;
     Sprites.draw(c, `boss_${this.id}_${p}`, this.x + (this.dying !== undefined ? Math.sin(this.t * 60) * 2 : 0), this.y + 2 + (this.kneel ? 4 : this.fly ? Math.sin(this.t * 3) * 2 : 0), { flip: this.dir > 0, flash: this.flash > 0 }); c.globalAlpha = 1;
+    if (this.ice > 0 && !this.dying) {
+      c.save(); c.globalAlpha = 0.48;
+      UI.box(c, this.x - this.w / 2, this.y - this.h, this.w, this.h, 'C');
+      UI.box(c, this.x - this.w / 2 + 3, this.y - this.h + 3, 3, this.h / 2, 'W');
+      c.restore();
+    }
     for (const b of this.books) if (b.x) Sprites.draw(c, 'b_book', b.x, b.y + 8, { flash: b.f > 0 }); if (this.stals) for (const s of this.stals) if (s.cd <= 0.6) Sprites.draw(c, 'b_stalactite', s.x + (s.hp < 14 && !s.fall ? Math.sin(this.t * 40) : 0), s.y + 32);
   }
   light() { return { x: this.x, y: this.y - 30, r: 70, c: { dushnila: 'O', troll: 'T', ded: 'C', dino: 'L' }[this.id], k: 0.55 }; }

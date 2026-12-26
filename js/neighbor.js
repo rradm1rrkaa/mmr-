@@ -40,14 +40,14 @@ class Neighbor extends Ent {
 }
 Object.assign(StoryWorld.prototype, {
   caught(n, hid) {
-    if (this.busted) return; this.busted = true; this.sfx('lose'); this.shake = 0.4; const s = Story.s, p = this.player; s.caught++; if (!hid && s.traps.length < 7) s.traps.push([Math.round(p.x), Math.round(p.y)]);
+    if (this.busted || this.player.buffs.armor > 0) return; this.busted = true; this.sfx('lose'); this.shake = 0.4; const s = Story.s, p = this.player; s.caught++; if (!hid && s.traps.length < 7) s.traps.push([Math.round(p.x), Math.round(p.y)]);
     const k = s.caught; p.hidden = null;
     talk(this, (function* (w) { yield ['sosed', k === 1 ? 'Не лезь в мой подвал. Ради твоего же блага.' : k === 2 ? 'Опять. Каждый день одно и то же. Буквально.' : k === 3 ? 'Я тоже умею учиться. Смотри под ноги.' : pick(['Я поставил капканы там, где ты ходишь. Люблю порядок.', 'Уходи. Она спит.', 'Ты помнишь прошлый раз? Странно. Никто не помнит.'])]; yield [null, 'Тебя выставили на улицу.' + (hid ? '' : ' Там, где тебя поймали, появился капкан.')]; w.busted = false; w.travel('town', 'yard'); })(this));
   },
 });
 class Trap extends Ent {
   constructor(x, y) { super(x, y, 18, 6); this.always = true; }
-  update(dt, w) { const p = w.player; if (this.done || p.hidden) return; if (overlap(this.box(), p.box())) { if (p.crouch) { w.offer(this, 'ОБЕЗВРЕДИТЬ', () => { this.dead = true; Story.s.traps = Story.s.traps.filter(t => Math.abs(t[0] - this.x) > 2 || Math.abs(t[1] - this.y) > 2); w.sfx('click'); }); return; } this.done = true; p.hit(8, w, {}); p.frozen = 1.3; w.sfx('trap'); w.noise(this.x, this.y, 500); } }
+  update(dt, w) { const p = w.player; if (this.done || p.hidden) return; if (overlap(this.box(), p.box())) { if (p.crouch) { w.offer(this, 'ОБЕЗВРЕДИТЬ', () => { this.dead = true; Story.s.traps = Story.s.traps.filter(t => Math.abs(t[0] - this.x) > 2 || Math.abs(t[1] - this.y) > 2); w.sfx('click'); }); return; } if (p.buffs.armor > 0) return; this.done = true; p.hit(8, w, {}); p.frozen = 1.3; w.sfx('trap'); w.noise(this.x, this.y, 500); } }
   draw(c) { Sprites.draw(c, 'trap', this.x, this.y + 1); }
 }
 class Hide extends Spot {
