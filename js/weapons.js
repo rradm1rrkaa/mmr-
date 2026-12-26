@@ -88,11 +88,11 @@ class Shot {
 
 // Расходники
 const ITEMS = {
-  tangerine: { name: 'МАНДАРИН', desc: '+20 ЗДОРОВЬЯ', price: 6, use: (p, w) => { if (p.hp >= p.maxHp) return false; p.heal(20, w); } },
-  cocoa: { name: 'КАКАО', desc: '+50 ЗДОРОВЬЯ', price: 14, use: (p, w) => { if (p.hp >= p.maxHp) return false; p.heal(50, w); } },
-  energy: { name: 'ЭНЕРГЕТИК', desc: 'СКОРОСТЬ И ТЕМП СТРЕЛЬБЫ, 10 С', price: 12, use: p => { p.buffs.energy = 10; } },
-  pelmeni: { name: 'ПЕЛЬМЕНИ', desc: 'УРОН x2 НА 12 С', price: 16, use: p => { p.buffs.pelmeni = 12; } },
-  plaid: { name: 'ПЛЕД', desc: 'ЩИТ НА 40 УРОНА', price: 14, use: p => { p.shield = 40; } },
+  tangerine: { name: 'МАНДАРИН', desc: '+20 ЗДОРОВЬЯ', price: 6, use: (p, w) => { if (p.hp >= p.maxHp) return false; p.heal(20 * Meta.bonus(), w); } },
+  cocoa: { name: 'КАКАО', desc: '+50 ЗДОРОВЬЯ', price: 14, use: (p, w) => { if (p.hp >= p.maxHp) return false; p.heal(50 * Meta.bonus(), w); } },
+  energy: { name: 'ЭНЕРГЕТИК', desc: 'СКОРОСТЬ И ТЕМП СТРЕЛЬБЫ, 10 С', price: 12, use: p => { p.buffs.energy = 10 * Meta.bonus(); } },
+  pelmeni: { name: 'ПЕЛЬМЕНИ', desc: 'УРОН x2 НА 12 С', price: 16, use: p => { p.buffs.pelmeni = 12 * Meta.bonus(); } },
+  plaid: { name: 'ПЛЕД', desc: 'ЩИТ НА 40 УРОНА', price: 14, use: p => { p.shield = 40 * Meta.bonus(); } },
   petard: { name: 'ПЕТАРДА', desc: 'ВЗРЫВ И ШУМ: ОТВЛЕКАЕТ СОСЕДА', price: 8, use: (p, w) => { w.throwItem(p, 'petard'); } },
   ice: { name: 'МОРОЗ-ГРАНАТА', desc: 'ЗАМОРАЖИВАЕТ ВСЕХ РЯДОМ', price: 12, use: (p, w) => { w.throwItem(p, 'ice'); } },
 };

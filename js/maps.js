@@ -9,11 +9,12 @@ const memorySpot = (m, x, y, id, label, o = {}) => m.add(new Spot(x, y, { label,
 const MAPS = {
   home() {
     const m = new GameMap('home', 34, 18, { skin: 'house', sky: 'none', ambient: '#8683ac', noTime: false, name: 'ДОМ', song: 'house' }); m.id0 = 'home'; m.fill(0, 0, 34, 18); room(m, 2, 7, 30, 7, 'green');
-    m.put('window_day', 9, 11.4).put('carpet_wall', 14.6, 11).put('clock_wall', 20.4, 9.6).put('portrait', 23.2, 10.4).put('bed', 6, 14).put('floor_lamp', 11.2, 14).put('rug', 15, 14).put('sofa', 16.6, 14).put('tv_run', 21.4, 14).put('plant', 24, 14).put('table', 26.6, 14).put('fridge', 29.6, 14).put('chandelier', 13, 8.6).put('tree_ny', 24.9, 14, { flip: true });
+    m.put('window_day', 9, 11.4).put('carpet_wall', 14.6, 11).put('clock_wall', 20.4, 9.6).put('portrait', 23.2, 10.4).put('bed', 6, 14).put('floor_lamp', 11.2, 14).put('rug', 15, 14).put('sofa', 16.6, 14).put('tv_run', 21.4, 14).put('plant', 24, 14).put('fridge', 29.6, 14).put('chandelier', 13, 8.6).put('tree_ny', 24.9, 14, { flip: true });
     m.garland(2, 7.2, 12, 7.2, 8).garland(12, 7.2, 22, 7.2, 8).garland(22, 7.2, 32, 7.2, 8).spawn('bed', 6.4, 14).spawn('door', 3.4, 14);
     m.add(new Gate(3, 14, 'town', 'home', { label: 'НА УЛИЦУ' }));
     note(m, 29.6, 14, 'Записка на холодильнике, твоим почерком', '«Ты уже просыпался. Не верь часам. Поговори с тем, кто их чинит».', null, { lift: 0 });
     look(m, 21.4, 14, 'ТЕЛЕВИЗОР', ['По телевизору идёт забег: кто-то бежит вправо и прыгает через сугробы. Уже четыреста дней.', ['hero', 'Затягивает.']], { h: 30 });
+    m.add(new Spot(26.8, 14, { label: 'ШКАФЧИК', sprite: 'wardrobe', h: 50, w: 30, glow: 30, fn: w => Game.push(new Store(w, true)) }));
     memorySpot(m, 14.6, 14, 'm1', 'ОТОГНУТЬ КОВЁР', { sprite: null, glow: 0 });
     look(m, 20.4, 14, 'ЧАСЫ НА СТЕНЕ', ['Стоят. На них 23:48. Странно: вчера, кажется, было так же.']);
     m.enter = w => { if (!Story.s.seen.intro) { Story.s.seen.intro = 1; talk(w, (function* () { yield [null, '31 декабря. 06:30. Звенит будильник.']; yield ['hero', 'Приснилось, что этот день уже был.']; yield [null, 'WASD: ходить, Space: прыжок, Shift: рывок. Мышь: прицел и огонь. E: действие, Tab: журнал.']; })()); } };
@@ -34,8 +35,8 @@ const MAPS = {
     // путь на крышу соседа: ящики, навес, крыша, окно
     m.plat(123, 21, 3).plat(126, 19, 3).plat(129, 16.75 | 0, 15).plat(133, 13, 9);
     m.spawn('home', 17, G).spawn('forest', 3, G - 2).spawn('nura', 33, G).spawn('tower', 101, G).spawn('yard', 124, G).spawn('door_n', 137, G).spawn('attic', 136, 13).spawn('mine', 195, G).spawn('kiosk', 62, G);
-    m.add(new Exit(-1, G - 8, 2, 8, 'forest', 'town')); m.add(new Gate(17, G, 'home', 'door', { label: 'ДОМОЙ' }));
-    const kiosk = w => Game.push(new Dialogue(TALK.gena(w), w, () => { if (w.openShop) { w.openShop = false; Game.push(new Shop(w)); } }));
+    m.spawn('gym', 75.6, G); m.add(new Gate(75.6, G, 'gym', 'in', { label: 'СПОРТЗАЛ', sprite: 'door_metal', glow: 40, glowC: 'R', glowY: 50 })); m.add(new Spot(75.6, G - 3, { label: '', when: () => false, sprite: 'gym_sign', overlay(c) { Font.draw(c, 'СПОРТЗАЛ', this.x + 9, this.y - 11, { align: 'center', color: 'P' }); } })); m.add(new Exit(-1, G - 8, 2, 8, 'forest', 'town')); m.add(new Gate(17, G, 'home', 'door', { label: 'ДОМОЙ' }));
+    const kiosk = w => Game.push(new Dialogue(TALK.gena(w), w, () => { if (w.openShop) { w.openShop = false; Game.push(new Store(w)); } }, 'gena'));
     m.add(new Spot(63, G, { label: 'ЛАРЁК ГЕННАДИЯ', sprite: 'kiosk', w: 64, h: 46, hintH: 64, glow: 80, glowY: 30, fn: kiosk }));
     m.add(new Npc('nura', 36, G, w => TALK.nura(w), { mark: () => !f('quest_cat') || (f('cat_found') && !f('cat_back')) }));
     m.add(new Npc('tik', 104.6, G, w => TALK.tik(w), { mark: () => !f('met_tik') || (Story.gears === 3 && !f('ded_done')) }));
@@ -100,6 +101,7 @@ const MAPS = {
     m.spawn('entry', 6, 13).spawn('boss', 98, 61).spawn('dino', 9, 48); m.add(new Gate(4.4, 13, 'town', 'mine', { label: 'НАРУЖУ' })); m.add(new Gate(101, 61, 'comments', 'in', { sprite: 'dungeon_door', label: 'К ТРОЛЛЮ', h: 60, glow: 40, glowC: 'T' })); m.add(new Gate(20.4, 48, 'offline', 'in', { sprite: 'door_metal', label: 'НЕТ ИНТЕРНЕТА?', glow: 34, glowC: 'M' }));
     note(m, 24.4, 13, 'Табличка', '«Первый!» Ниже: «Второй». Ниже: «Кто читает в 2413-й раз, ставь плюс».', 'sign_post', { lift: 0 }); note(m, 30.4, 29, 'Каска с запиской', '«Стену слева внизу взорвали бы, да нечем. За ней гудит сервер. Говорит сам с собой».', 'item_note');
     m.add(new Chest(92, 61, 'mine_boss')); m.add(new Chest(64.6, 25, 'mine_ledge')); pid(m, new GunPick('salut', 47.6 * 16, 41 * 16), 'g1'); pid(m, new GunPick('garland', 16 * 16, 13 * 16), 'g2'); pid(m, new GunPick('icicle', 72 * 16, 41 * 16), 'g3'); pid(m, new GunPick('sparkler', 76.4 * 16, 59 * 16), 'g4');
+    for (const [x, y] of [[8, 13], [26, 13], [37, 29], [62, 29], [33, 48], [66, 48], [60, 61], [94, 61]]) m.add(new SnowPile(x, y, 'drift_small'));
     [['tangerine', 42, 26], ['cocoa', 53, 26], ['petard', 36.6, 43], ['petard', 32, 47], ['tangerine', 58, 42], ['plaid', 83, 57], ['energy', 68, 44], ['tangerine', 87, 61], ['pelmeni', 95, 61]].forEach(([k, x, y], i) => pid(m, new ItemPick(k, x * 16, y * 16), 'i' + i));
     mobs(m, [['bat', 18, 9], ['beetle', 21, 13], ['bat', 40, 24], ['beetle', 38, 29], ['gunman', 63, 25], ['beetle', 70, 29], ['bat', 58, 24], ['bat', 80, 36], ['mine', 66, 24], ['slime', 72, 47], ['beetle', 54, 47], ['bat', 48, 40], ['gunman', 58, 42], ['bat', 36, 40], ['beetle', 35, 47], ['gunman', 78, 59], ['courier', 88, 60], ['bat', 82, 56], ['mine', 90, 56], ['beetle', 70, 60]]); return m;
   },
@@ -148,7 +150,7 @@ const MAPS = {
     const H = 92, m = new GameMap('tower', 34, H, { skin: 'tower', sky: 'gears', ambient: '#7c7aac', name: 'ЧАСОВАЯ БАШНЯ', sub: 'НАВЕРХ', song: 'tower', noTime: true }); m.id0 = 'tow'; m.fill(0, 0, 34, H); m.fill(3, 4, 28, H - 8, T.AIR);
     const F = H - 4; let y = F - 3, i = 0; const xs = [5, 11, 17, 23, 19, 12]; m.put('gear_big', 17, F).put('gear_big', 9, F - 14).put('gear_big', 25, F - 30).put('gear_big', 10, F - 48).put('gear_big', 23, F - 64);
     while (y > 13) { const x = xs[i % xs.length]; if (i % 6 === 4) m.add(new Mover(x + 2, y, -4, 0, 4, i)); else if (i % 9 === 7) { m.fill(x, y, 5, 1); m.fill(x + 1, y - 1, 2, 1, T.SPIKE); } else m.plat(x, y, 4 + (i % 3)); if (i % 4 === 1) m.put('lantern', x + 1.5, y); if (i % 7 === 3) { m.fill(i % 2 ? 3 : 26, y + 1, 5, 1); m.put('barrel', i % 2 ? 4.5 : 28, y + 1); m.put('sconce', i % 2 ? 3.6 : 30.4, y - 1); } y -= 3; i++; }
-    m.fill(3, 11, 12, 1).fill(19, 11, 12, 1).plat(15, 11, 4); m.put('clock_floor', 7, 11).put('lantern', 21, 11).put('lantern', 27, 11).put('crate', 10, 11);
+    m.fill(3, 11, 12, 1).fill(19, 11, 12, 1).plat(15, 11, 4); m.add(new SnowPile(9, F)); m.add(new SnowPile(24, 11)); m.put('clock_floor', 7, 11).put('lantern', 21, 11).put('lantern', 27, 11).put('crate', 10, 11);
     m.spawn('base', 6, F).spawn('top', 22, 11); m.add(new Gate(5, F, 'town', 'tower', { label: 'НА УЛИЦУ' })); m.add(new Gate(28.6, 11, 'clock', 'in', { sprite: 'door_tower', label: 'К ЧАСАМ', h: 56, glow: 44 })); m.add(new Chest(8.6, 11, 'tower_top', ['salut', 'cocoa', 'cocoa', 'pelmeni'])); m.add(new Chest(25, F, 'tower_base'));
     note(m, 12, F, 'Табличка мастера', '«Механизм работает, пока о нём помнят».', 'sign_post', { lift: 0 }); [['tangerine', 14, 0], ['cocoa', 22, 0], ['plaid', 7, 0]].forEach(([k, x], n) => { const yy = 11; pid(m, new ItemPick(k, (n === 0 ? 4 : n === 1 ? 23 : 12) * 16, yy * 16), 'i' + n); });
     const ys = []; for (let q = F - 9; q > 18; q -= 9) ys.push(q); ys.forEach((q, n) => m.add(new Mob(['bat', 'mine', 'bat', 'crow'][n % 4], (8 + (n * 7) % 18) * 16, q * 16))); mobs(m, [['gunman', 28, F - 24], ['gunman', 5, F - 45]]); return m;
@@ -160,6 +162,6 @@ const MAPS = {
 // общая заготовка арены: босс, если ещё жив, дверь назад после победы
 function bossRoom(m, id, flag, back, spawn) {
   m.add(new Gate(m.w - 5, 15, back, spawn, { label: 'ВЫЙТИ', sprite: 'door_metal', when: w => !w.boss || w.boss.dead }));
-  if (!Story.f(flag)) m.add(new Chest(6.4, 15, m.id0 + '_chest'));   // после поражения день новый, сундук снова полон
+  if (!Story.f(flag)) m.add(new Chest(6.4, 15, m.id0 + '_chest')); m.add(new SnowPile(9.4, 15)); m.add(new SnowPile(m.w - 10, 15));   // после поражения день новый, сундук снова полон
   const old = m.enter; m.enter = w => { if (old) old(w); if (Story.f(flag)) return; const b = new Boss(id, (m.w - 9) * TILE, 15 * TILE, flag); w.boss = b; w.add(b); b.quiet = true; if (id === 'ded') w.hour = 23.8; talk(w, BOSS_TALK[id].before(w)); };
 }

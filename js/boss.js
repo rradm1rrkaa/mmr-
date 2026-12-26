@@ -30,8 +30,8 @@ class Boss extends Ent {
     if (p.vy > 30 && p.y < this.y - this.h + 18) { p.vy = -300; p.launched = true; p.jumps = 0; p.vx = (p.x < this.x ? -1 : 1) * 150; if (this.stompCd <= 0) { this.stompCd = 0.7; w.sfx('stomp'); this.hit(18, w, {}); } } else p.hit(18, w, { x: this.x, push: 170 });
   }
   end(w) {
-    if (this.id === 'ded') { this.dying = undefined; this.quiet = false; this.dead = false; if (this.kneel) return; this.kneel = true; this.update = function (dt) { this.t += dt; }; this.enemy = false; Story.set('ded_beaten'); w.song = 'snow'; talk(w, finale(w)); return; }
-    this.dead = true; w.puff(this.x, this.y - 24, 40); w.dropGifts(14, this.x, this.y - 24); w.dropGifts(1, this.x, this.y); w.add(new Heart(this.x, this.y - 20)); w.song = 'town'; const id = this.id, flag = this.flag;
+    if (this.id === 'ded') { this.dying = undefined; this.quiet = false; this.dead = false; if (this.kneel) return; this.kneel = true; Meta.xp(300); this.update = function (dt) { this.t += dt; }; this.enemy = false; Story.set('ded_beaten'); w.song = 'snow'; talk(w, finale(w)); return; }
+    this.dead = true; Meta.xp(150); w.puff(this.x, this.y - 24, 40); w.dropGifts(14, this.x, this.y - 24); w.dropGifts(1, this.x, this.y); w.add(new Heart(this.x, this.y - 20)); w.song = 'town'; const id = this.id, flag = this.flag;
     setTimeout2(w, 1.6, () => talk(w, (function* () { yield* BOSS_TALK[id].after(); Story.set(flag); if (id === 'dino') { w.memory('m5'); } else w.item('gear', 'шестерня часов'); Story.save(w); })()));
   }
   *tired(s, t) { this.pose = 'tired'; if (t) this.say(t); yield s; this.pose = 'idle'; }

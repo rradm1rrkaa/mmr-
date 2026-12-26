@@ -20,7 +20,7 @@ class Mob extends Ent {
     if (this.hp <= 0) this.kill(w);
   }
   kill(w) {
-    this.dead = true; w.puff(this.x, this.y - this.h / 2, 14, this.kind === 'crow' || this.kind === 'bat' ? 'S' : 'W'); w.kills = (w.kills || 0) + 1;
+    this.dead = true; w.puff(this.x, this.y - this.h / 2, 14, this.kind === 'crow' || this.kind === 'bat' ? 'S' : 'W'); w.kills = (w.kills || 0) + 1; Meta.xp(this.big ? 30 : 6);
     if (this.kind === 'mine') return w.boom(this.x, this.y - 7, 42, 26, { team: 'x' });
     w.dropGifts(this.m.drop, this.x, this.y - 8); const r = Math.random();
     if (r < 0.13) w.add(new ItemPick(r < 0.08 ? 'tangerine' : pick(Object.keys(ITEMS)), this.x, this.y - 6, true)); else if (r < 0.17) w.add(new GunPick(pick(RARE), this.x, this.y - 6, null, true));
@@ -72,7 +72,7 @@ class Pick extends Ent {
 }
 class GiftPick extends Pick {
   constructor(x, y) { super(x, y, true); this.n = 1 + Math.floor(Math.random() * 4); }
-  update(dt, w) { this.phys(dt, w); const p = w.player, d = Math.hypot(p.x - this.x, p.y - 10 - this.y); if (!(this.wait > 0) && d < 46) { this.x += (p.x - this.x) * dt * 9; this.y += (p.y - 8 - this.y) * dt * 9; } if (this.touching(w)) { this.dead = true; w.gift(1, this.x, this.y); } }
+  update(dt, w) { this.phys(dt, w); const p = w.player, d = Math.hypot(p.x - this.x, p.y - 10 - this.y); if (!(this.wait > 0) && d < (this.pull ? 400 : 46 + p.bo.magnet)) { this.x += (p.x - this.x) * dt * 9; this.y += (p.y - 8 - this.y) * dt * 9; } if (this.touching(w)) { this.dead = true; w.gift(1, this.x, this.y); } }
   draw(c) { Sprites.draw(c, 'icon_gift2', this.x, this.y + 1); }
 }
 class ItemPick extends Pick {

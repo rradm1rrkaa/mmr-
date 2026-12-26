@@ -2,11 +2,14 @@
 class World {
   constructor(st) {
     Object.assign(this, { st, me: 0, net: null, ents: [], shots: [], parts: [], texts: [], flashes: [], bolts: [], waves: [], rings: [], ghosts: [], toasts: [], offers: [], movers: [], cam: { x: 0, y: 0 }, time: 0, shake: 0, hour: 6.6, slowT: 0, hurtFlash: 0, over: 0, fade: 1, kills: 0, song: 'town' });
-    this.player = new Player(st);
+    this.player = new Player(st); this.pet = new Pet(this.player);
   }
   load(id, spawn) {
-    const m = MAPS[id](this); m.id = id; this.map = m.bake(); this.mapId = id; this.spawnName = spawn;
-    this.ents = m.ents.filter(e => !(e.pid && Story.s.taken[e.pid])); this.shots = []; this.parts = []; this.waves = []; this.bolts = []; this.movers = this.ents.filter(e => e instanceof Mover); this.boss = null;
+    const m = MAPS[id](this); m.id = id;
+    // декоративные сугробы становятся настоящими: из них лепят снежки
+    const piles = m.decor.filter(d => /^(drift|snow_pile)/.test(d.name)); m.decor = m.decor.filter(d => !piles.includes(d)); for (const d of piles) m.ents.unshift(new SnowPile(d.x / TILE, d.y / TILE, d.name, d.flip));
+    this.map = m.bake(); this.mapId = id; this.spawnName = spawn;
+    this.ents = m.ents.filter(e => !(e.pid && Story.s.taken[e.pid])); this.shots = []; this.parts = []; this.waves = []; this.bolts = []; this.ents.push(this.pet); this.pet.dead = false; this.movers = this.ents.filter(e => e instanceof Mover); this.boss = null;
     const p = this.player, s = m.spawns[spawn] || Object.values(m.spawns)[0]; Object.assign(p, { x: s[0], y: s[1], vx: 0, vy: 0, climb: false, hidden: null, inv: 1, fell: false, dash: 0 }); this.safe = [...s];
     this.banner = m.name ? 2.6 : 0; this.fade = 1; this.song = m.song || 'town'; this.focus(true); if (m.enter) m.enter(this);
     return this;
@@ -17,10 +20,10 @@ class World {
   ring(x, y, r, c) { this.rings.push({ x, y, r, c, t: 0 }); }
   text(s, x, y, c = 'W') { this.texts.push({ s: String(s), x, y, c, t: 0.9 }); if (this.texts.length > 40) this.texts.shift(); }
   toast(a, b, icon) { this.toasts.push({ a, b, icon, t: 3.6 }); }
-  gift(n, x, y) { n *= this.player.extra.gifts || 1; Save.data.bank += n; Save.store(); this.sfx('gift'); this.text('+' + n, x, y - 12, 'P'); }
+  gift(n, x, y) { n *= (this.player.extra.gifts || 1) * Meta.bonus(); Meta.xp(1); Save.data.bank += n; Save.store(); this.sfx('gift'); this.text('+' + n, x, y - 12, 'P'); }
   dropGifts(n, x, y) { for (let i = 0; i < n; i++) this.add(new GiftPick(x, y)); }
   taken(e) { if (e.pid) { Story.s.taken[e.pid] = 1; Story.save(this); } }
-  offer(e, label, fn) { this.offers.push({ e, label, fn, d: Math.abs(e.x - this.player.x) + Math.abs(e.y - this.player.y) * 0.5 }); }
+  offer(e, label, fn, far = 0) { this.offers.push({ e, label, fn, d: Math.abs(e.x - this.player.x) + Math.abs(e.y - this.player.y) * 0.5 + far }); }
   noise(x, y, r, lure) { for (const e of this.ents) if (e.hear && Math.hypot(e.x - x, e.y - y) < r) e.hear(x, y, lure, this); }
   targetsFor() { return this.ents.filter(e => e.enemy && !e.dead); }
   nearest(e) { const p = this.player; return p.gone || p.hidden || this.over ? null : p; }
@@ -30,8 +33,9 @@ class World {
   boom(x, y, r, dmg, src = {}) {
     this.sfx('boom'); this.shake = 0.35; this.flashes.push({ x, y, r: r * 2.6, c: 'O', t: 0.22 }); this.ring(x, y, r, 'P');
     for (let i = 0; i < 34; i++) { const a = Math.random() * 6.28, v = 40 + Math.random() * 190; this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, t: 0.25 + Math.random() * 0.5, c: pick(['R', 'O', 'P', 'W', 'S', 'M']), g: 160, s: 2 + (i % 3) }); }
+    if (src.safe) src = { ...src, me: 1 };
     if (!src.ghost) for (const e of this.targetsFor(src)) if (e !== this.player && !e.dead && Math.hypot(e.x - x, e.y - e.h / 2 - y) < r + e.w / 2) e.hit(dmg * (1 - Math.hypot(e.x - x, e.y - e.h / 2 - y) / r * 0.4), this, { x, y, push: 170, boom: 1, owner: src.owner });
-    const p = this.player, d = Math.hypot(p.x - x, p.y - 10 - y); if (d < r + 4) { const mine = src.team === 'p' && (src.owner === undefined || src.owner === this.me); if (mine) { p.vx += Math.sign(p.x - x || 1) * 160; p.vy = -230; p.launched = true; p.hit(10, this, {}); } else if (src.team !== 'p' || this.pvp) p.hit(dmg * (1 - d / r * 0.4), this, { x, push: 200, owner: src.owner, team: src.team }); }
+    const p = this.player, d = Math.hypot(p.x - x, p.y - 10 - y); if (d < r + 4 && !src.safe) { const mine = src.team === 'p' && (src.owner === undefined || src.owner === this.me); if (mine) { p.vx += Math.sign(p.x - x || 1) * 160; p.vy = -230; p.launched = true; p.hit(10, this, {}); } else if (src.team !== 'p' || this.pvp) p.hit(dmg * (1 - d / r * 0.4), this, { x, push: 200, owner: src.owner, team: src.team }); }
     const R = Math.ceil(r / TILE); let broke = false; const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
     for (let j = ty - R; j <= ty + R; j++) for (let i = tx - R; i <= tx + R; i++) if (this.map.at(i, j) === T.BREAK && i >= 0 && Math.hypot(i * TILE + 8 - x, j * TILE + 8 - y) < r + 12) { this.map.setTile(i, j, T.AIR); this.puff(i * TILE + 8, j * TILE + 8, 6, 'G'); broke = true; if (!this.net) Story.s.flags[`br_${this.mapId}_${i}_${j}`] = 1; }
     if (broke) this.sfx('land');
@@ -47,6 +51,7 @@ class World {
       if (Input.pressed('journal') && !this.net) return Game.push(new Journal(this));
     }
     this.tick(dt); this.offers = [];
+    if (Meta.notes.length) this.toast(...Meta.notes.shift()); if (Meta.dirty && (this.metaT = (this.metaT || 0) - dt) <= 0) { this.metaT = 3; Meta.dirty = false; Save.store(); }
     p.update(dt, this);
     if (p.fell || p.y > this.map.ph + 30) { p.fell = false; p.inv = 0; p.x = this.safe[0]; p.y = this.safe[1]; p.vx = p.vy = 0; p.hit(20, this, {}); }
     if (p.ground && !p.onOneway && this.map.solidPx(p.x - 14, p.y + 4) && this.map.solidPx(p.x + 14, p.y + 4) && this.map.atPx(p.x, p.y - 4) !== T.SPIKE) this.safe = [p.x, p.y];
@@ -116,11 +121,11 @@ class World {
       for (const e of this.ents) if (!e.top && vis(e)) e.draw(c, this);
       this.drawPeers(c); this.player.draw(c, this);
       for (const e of this.ents) if (e.top && vis(e)) e.draw(c, this);
-      for (const s of this.shots) if (!s.spark) s.draw(c);
+      for (const s of this.shots) if (!s.spark && !s.code) s.draw(c);
       c.drawImage(m.frontC, 0, 0); c.restore();
     });
     ctx.save(); ctx.translate(-cx, -cy);
-    for (const s of this.shots) if (s.spark) s.draw(ctx);
+    for (const s of this.shots) if (s.spark || s.code) s.draw(ctx);
     for (const p of this.parts) { if (p.fade) ctx.globalAlpha = clamp(p.t / p.fade, 0, 1) * 0.55; ctx.fillStyle = PAL[p.c] || p.c; const s = p.s || 2; ctx.fillRect(Math.round(p.x), Math.round(p.y), s, s); ctx.globalAlpha = 1; }
     for (const r of this.rings) { const k = r.t / 0.35, n = 40; ctx.fillStyle = PAL[r.c]; ctx.globalAlpha = 1 - k; for (let i = 0; i < n; i++) { const a = i / n * 6.283; ctx.fillRect(Math.round(r.x + Math.cos(a) * r.r * k), Math.round(r.y + Math.sin(a) * r.r * k), 3, 3); } } ctx.globalAlpha = 1;
     for (const v of this.waves) for (let q = 0; q < 3; q++) { const R = v.t * 330 - q * 12; if (R < 6) continue; ctx.fillStyle = PAL[['P', 'Y', 'O'][q]]; ctx.globalAlpha = 1 - v.t * 2; for (let a = -0.6; a <= 0.6; a += 6 / (R + 20)) ctx.fillRect(Math.round(v.x + Math.cos(v.ang + a) * R), Math.round(v.y + Math.sin(v.ang + a) * R), 2, 2); ctx.globalAlpha = 1; }
@@ -143,14 +148,17 @@ class World {
   hud(ctx) {
     const p = this.player, st = this.st, H = VIEW_H;
     // здоровье
-    UI.frame(ctx, 6, H - 34, 116, 28, 'N', 'K'); UI.frame(ctx, 8, H - 32, 24, 24, 'S', 'K'); ctx.save(); ctx.beginPath(); ctx.rect(9, H - 31, 22, 22); ctx.clip(); ctx.drawImage(Sprites.get(heroSprite(p.heroId, 'idle_1', p.hat)), 4, H - 42 + (HEROES[p.heroId].head.length > 12 ? 4 : 1)); ctx.restore();
+    UI.frame(ctx, 6, H - 34, 116, 28, 'N', 'K'); UI.frame(ctx, 8, H - 32, 24, 24, 'S', 'K'); heroFace(ctx, p.heroId, p.hat, undefined, 9, H - 31, 22);
     UI.box(ctx, 36, H - 30, 82, 9, 'K'); UI.box(ctx, 37, H - 29, 80 * p.hp / p.maxHp, 7, p.hp < p.maxHp * 0.3 ? 'R' : 'M'); UI.box(ctx, 37, H - 29, 80 * p.hp / p.maxHp, 2, p.hp < p.maxHp * 0.3 ? 'O' : 'C'); if (p.shield > 0) UI.box(ctx, 37, H - 23, 80 * p.shield / 40, 1, 'P'); Font.draw(ctx, Math.ceil(p.hp), 77, H - 29, { align: 'center', color: 'K' });
     const k = clamp(1 - p.cd / 14, 0, 1); Font.draw(ctx, 'Q', 36, H - 17, { color: 'P' }); UI.box(ctx, 44, H - 17, 74, 8, 'K'); UI.box(ctx, 45, H - 16, 72 * k, 6, k === 1 ? 'D' : 'S'); Font.draw(ctx, p.hero.ability.slice(0, 12), 81, H - 16, { align: 'center', color: k === 1 ? 'W' : 'G' });
     // оружие
-    [{ id: 'snow', ammo: Infinity }, ...st.slots].forEach((s, i) => { const x = 128 + i * 46, on = st.cur === i; UI.frame(ctx, x, H - 28 - (on ? 3 : 0), 43, 22, on ? 'D' : 'N', on ? 'P' : 'K'); Font.draw(ctx, i + 1, x + 3, H - 26 - (on ? 3 : 0), { color: 'G' }); if (!s) return; Sprites.draw(ctx, 'gun_' + s.id, x + 23, H - 13 - (on ? 3 : 0)); if (s.ammo !== Infinity) Font.draw(ctx, s.ammo, x + 40, H - 14 - (on ? 3 : 0), { align: 'right', color: s.ammo < WEAPONS[s.id].ammo * 0.25 ? 'R' : 'P', shadow: 'K' }); });
+    [p.basic(), ...st.slots].forEach((s, i) => { const x = 128 + i * 46, on = st.cur === i; UI.frame(ctx, x, H - 28 - (on ? 3 : 0), 43, 22, on ? 'D' : 'N', on ? 'P' : 'K'); Font.draw(ctx, i + 1, x + 3, H - 26 - (on ? 3 : 0), { color: 'G' }); if (!s) return; Sprites.draw(ctx, 'gun_' + s.id, x + 23, H - 13 - (on ? 3 : 0)); Font.draw(ctx, Math.floor(s.ammo), x + 40, H - 14 - (on ? 3 : 0), { align: 'right', color: s.ammo < (s.base ? 4 : WEAPONS[s.id].ammo * 0.25) ? 'R' : 'P', shadow: 'K' }); });
     // сумка
     const own = Object.keys(ITEMS).filter(q => st.bag[q] > 0); UI.frame(ctx, 268, H - 28, 25, 22, 'N', own.length ? 'B' : 'K'); Font.draw(ctx, 'F', 270, H - 26, { color: 'P' }); if (st.item && st.bag[st.item] > 0) { Sprites.draw(ctx, 'item_' + st.item, 282, H - 8); Font.draw(ctx, st.bag[st.item], 291, H - 14, { align: 'right', shadow: 'K' }); if (own.length > 1) Font.draw(ctx, 'C ЕЩЁ ' + (own.length - 1), 297, H - 15, { color: 'G', shadow: 'K' }); }
-    let bx = 8; for (const [b, n, c] of [['energy', 'ЭНЕРГИЯ', 'M'], ['pelmeni', 'УРОН x2', 'O'], ['brat', 'БРАТ x3', 'P'], ['flow', 'ФЛОУ', 'R']]) if (p.buffs[b] > 0) { const s = n + ' ' + Math.ceil(p.buffs[b]); Font.draw(ctx, s, bx, H - 45, { color: c, shadow: 'K' }); bx += Font.width(s) + 10; }
+    // доска
+    if (Save.data.board && !this.pvp) { const bx = 372, r = p.board ? p.board.t / (p.board.b.time * Meta.bonus()) : p.boardCd > 0 ? 1 - p.boardCd / 14 : 1; UI.frame(ctx, bx, H - 28, 48, 22, p.board ? 'D' : 'N', r === 1 && !p.board ? 'P' : 'K'); Font.draw(ctx, 'G', bx + 3, H - 26, { color: 'P' }); Sprites.draw(ctx, 'board_' + Save.data.board, bx + 27, H - 13); UI.box(ctx, bx + 2, H - 10, 44 * r, 2, p.board ? 'C' : 'M'); }
+    const lv = Meta.level(); UI.frame(ctx, 6, 24, 74, 11, 'N', 'K'); UI.box(ctx, 7, 32, 72 * lv.x / lv.need, 2, 'P'); Font.draw(ctx, 'MMR ' + Save.data.mmr, 9, 25, { color: Meta.rank().c }); if (Meta.isSnow()) { ctx.drawImage(Sprites.get('icon_snowday'), 84, 23); Font.draw(ctx, 'x5 MMR', 99, 26, { color: 'C', shadow: 'K' }); }
+    let bx = 8; for (const [b, n, c] of [['energy', 'ЭНЕРГИЯ', 'M'], ['pelmeni', 'УРОН x2', 'O'], ['brat', 'БРАТ x3', 'P'], ['flow', 'ФЛОУ', 'R'], ['rainbow', 'РАДУГА', 'C']]) if (p.buffs[b] > 0) { const s = n + ' ' + Math.ceil(p.buffs[b]); Font.draw(ctx, s, bx, H - 45, { color: c, shadow: 'K' }); bx += Font.width(s) + 10; }
     UI.counter(ctx, 6, 6, Save.data.bank); UI.frame(ctx, VIEW_W - 22, 5, 16, 15, 'N', 'K'); UI.box(ctx, VIEW_W - 17, 9, 2, 7, 'W'); UI.box(ctx, VIEW_W - 13, 9, 2, 7, 'W');
     this.hudTop(ctx);
     if (this.boss && !this.boss.dead && !this.boss.quiet) { const b = this.boss; Font.draw(ctx, b.name, 240, 26, { align: 'center', shadow: 'K' }); UI.frame(ctx, 129, 35, 222, 9, 'K', 'W'); UI.box(ctx, 130, 36, 220 * clamp(b.hp / b.max, 0, 1), 7, 'R'); UI.box(ctx, 130, 36, 220 * clamp(b.hp / b.max, 0, 1), 2, 'O'); if (b.guarded && b.guarded()) UI.box(ctx, 130, 41, 220, 2, 'C'); }
@@ -170,7 +178,7 @@ class Spot extends Ent {
   light(w) { return this.glow ? { x: this.x, y: this.y - (this.glowY || this.h / 2), r: this.glow, c: this.glowC || 'O', k: 0.85 } : null; }
 }
 class Npc extends Spot {
-  constructor(id, x, y, talk, o = {}) { super(x, y, { label: 'ПОГОВОРИТЬ', h: 32, w: 34, fn: w => Game.push(new Dialogue(talk(w), w)), glow: 34, ...o }); this.id = id; this.name = NPCS[id].name; }
+  constructor(id, x, y, talk, o = {}) { super(x, y, { label: 'ПОГОВОРИТЬ', h: 32, w: 34, fn: w => Game.push(new Dialogue(talk(w), w, null, id)), glow: 34, ...o }); this.id = id; this.name = NPCS[id].name; }
   draw(c, w) { const d = w.player.x < this.x; Sprites.draw(c, npcSprite(this.id, 'idle_' + (1 + Math.floor(this.t * 2) % 2)), this.x, this.y + 2, { flip: d }); if (this.mark && this.mark(w)) Font.draw(c, '!', this.x, this.y - 50 + Math.sin(this.t * 4) * 2, { scale: 2, align: 'center', color: 'P', shadow: 'K' }); }
   overlay(c, w) { if (Math.abs(this.x - w.player.x) < 110) Font.draw(c, this.name, this.x, this.y - (this.mark && this.mark(w) ? 60 : 44), { align: 'center', color: 'L', shadow: 'K' }); }
 }
