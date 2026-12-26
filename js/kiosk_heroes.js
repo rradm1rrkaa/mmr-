@@ -1,7 +1,7 @@
 // Атлас из архивов New Year и RGB. В каждом ряду два кадра ожидания,
 // четыре кадра бега, прыжок и приседание. У всех кадров общая линия стоп.
 const kioskAtlas = new Image();
-kioskAtlas.src = 'assets/kiosk-heroes.png';
+kioskAtlas.src = 'assets/kiosk-heroes.png?v=2';
 const kioskRoster = [
   ['vest', 'ЖИЛЕТ', 50, 21, 1, 4, 'ПРОБЬЁМСЯ СКВОЗЬ МЕТЕЛЬ!', 'ЛЕДЯНОЙ ЗАЛП', 'ПЯТЬ СНЕЖКОВ ПРОБИВАЮТ ВРАГОВ НАСКВОЗЬ'],
   ['hoodie', 'ХУДИ', 70, 24, 1, 3, 'ПОЙМАЙ МЕНЯ, ЕСЛИ СМОЖЕШЬ!', 'ИСКРА', 'РЫВОК С ЗАЩИТОЙ НА 4 СЕКУНДЫ'],
@@ -14,6 +14,18 @@ kioskRoster.forEach(([id, name, price, speed, power, hearts, desc, ability, abil
   HEROES[id] = { name, price, speed, power, hearts, jump: 1, desc, ability, abilityDesc, row,
     lines: { intro: desc, boss: 'ПОРА ПРИМЕНИТЬ ПРИЁМ «' + ability + '»!', win: 'ЕЩЁ ОДИН ШАГ К НОВОМУ ГОДУ!' } };
 });
+
+// Координаты макушки в ячейке 128×192. Панк и RGB используют одну форму головы.
+// В беге голова наклоняется вправо, в прыжке поднимается, при приседании опускается.
+const headAnchors = {
+  vest:   [66, 54],
+  hoodie: [66, 52],
+  fur:    [64, 56],
+  punk:   [60, 64],
+  blond:  [63, 49],
+  rgb:    [60, 64],
+};
+const poseOffsets = [[0,0], [0,0], [6,-2], [6,-4], [6,-2], [6,-4], [1,-12], [0,20]];
 
 function kioskSprite(id, frame, hat, zoom = 1) {
   const festive = hat === 'santa';
@@ -31,11 +43,17 @@ function kioskSprite(id, frame, hat, zoom = 1) {
   const height = crouch ? 22 : 35;
   if (frame === 'hurt') ctx.filter = 'brightness(1.6)';
   ctx.drawImage(kioskAtlas, col * 128, row * 192, 128, 192, 4, 35 - height, 24, height);
-  if (hat && !festive) {
+  if (hat) {
     ctx.filter = 'none';
     ctx.imageSmoothingEnabled = false;
-    const top = crouch ? 24 : frame === 'jump' ? 9 : 13;
-    Sprites.draw(ctx, 'hat_' + hat, 16, top);
+    const [x, y] = headAnchors[id];
+    const [dx, dy] = poseOffsets[col];
+    const center = 4 + (x + dx) * 24 / 128;
+    const roundHead = id === 'punk' || id === 'rgb';
+    const depth = (hat === 'crown' ? (roundHead ? 3 : 2) : hat === 'ushanka' ? 4 : 3)
+      - (crouch ? (hat === 'ushanka' ? 2 : 1) : 0);
+    const bottom = 35 - height + (y + dy) * height / 192 + depth;
+    Sprites.draw(ctx, 'hat_' + hat, center - (hat === 'cap' ? 1 : 0), bottom);
   }
   Sprites.cache[key] = cv;
   return key;
