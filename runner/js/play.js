@@ -187,19 +187,35 @@ class Play {
   hud(ctx) {
     const p = this.player;
     UI.counter(ctx, 5, 5, this.gifts);
-    if (!this.endless) for (let i = 0; i < p.maxHearts; i++) Sprites.draw(ctx, i < p.hearts ? 'icon_heart' : 'icon_heart_empty', 11 + i * 12, 33);
+    for (let i = 0; i < p.maxHearts; i++) Sprites.draw(ctx, i < p.hearts ? 'icon_heart' : 'icon_heart_empty', 11 + i * 12, 33);
+    const empty = p.snowballs === 0;
+    const ammo = empty ? Math.ceil(p.reload) + ' С' : p.snowballs + '/' + SNOWBALL_LIMIT;
+    UI.frame(ctx, 5, 53, 62, 14, 'N', 'K');
+    Font.draw(ctx, 'F', 9, 56, { color: 'P' });
+    Sprites.draw(ctx, 'shot_snowball', 23, 63);
+    Font.draw(ctx, ammo, 31, 56, { color: empty ? 'P' : 'W' });
+    const fill = empty ? 1 - p.reload / SNOWBALL_COOLDOWN : p.snowballs / SNOWBALL_LIMIT;
+    UI.box(ctx, 6, 64, 60 * fill, 2, empty ? 'P' : 'M');
     // коронный приём и шапка-оберег
-    if (Save.data.board) { UI.frame(ctx, 5, 38, 46, 13, p.board ? 'D' : 'N', 'K'); Font.draw(ctx, 'G', 8, 41, { color: 'P' }); Sprites.draw(ctx, 'board_' + Save.data.board, 32, 50); if (p.boardCd > 0) { ctx.globalAlpha = 0.6; UI.box(ctx, 6, 39, 44 * p.boardCd / 20, 11, 'K'); ctx.globalAlpha = 1; } }
-    const ay = this.endless ? 23 : 37, w = Font.width(p.hero.ability) + 20, k = Math.max(0, Math.min(1, 1 - p.cd / ABILITY_CD)), on = Math.max(p.brat, p.flow, p.hero === HEROES.capy ? this.slowT : 0) > 0;
+    if (Save.data.board) { UI.frame(ctx, 5, 70, 46, 13, p.board ? 'D' : 'N', 'K'); Font.draw(ctx, 'G', 8, 73, { color: 'P' }); Sprites.draw(ctx, 'board_' + Save.data.board, 32, 82); if (p.boardCd > 0) { ctx.globalAlpha = 0.6; UI.box(ctx, 6, 71, 44 * p.boardCd / 20, 11, 'K'); ctx.globalAlpha = 1; } }
+    const ay = 37, w = Font.width(p.hero.ability) + 20, k = Math.max(0, Math.min(1, 1 - p.cd / ABILITY_CD)), on = Math.max(p.brat, p.flow, (p.hero.like === 'capy' || p.hero === HEROES.capy) ? this.slowT : 0) > 0;
     UI.frame(ctx, 5, ay, w, 13, k === 1 || on ? 'D' : 'N', 'K'); UI.box(ctx, 6, ay + 10, (w - 2) * k, 2, k === 1 ? 'P' : 'M');
     Font.draw(ctx, 'E', 9, ay + 2, { color: 'P' }); Font.draw(ctx, p.hero.ability, 18, ay + 2, { color: k === 1 || on ? 'W' : 'G' });
     if (p.extra.guard) { ctx.globalAlpha = p.guardT > 0 ? 0.35 : 1; Sprites.draw(ctx, 'hat_santa', 5 + w + 12, ay + 12); ctx.globalAlpha = 1; }
     if (this.slowT > 0) { ctx.globalAlpha = 0.12; UI.box(ctx, 0, 0, VIEW_W, VIEW_H, 'M'); ctx.globalAlpha = 1; }
-    // часы и путь до двери
+    // часы, дистанция и прогресс до ускорения
     UI.frame(ctx, 151, 5, 82, 15, 'N', 'K');
     Font.draw(ctx, DayCycle.clock(this.hour), 156, 9, { color: 'P' });
-    if (this.endless) Font.draw(ctx, this.meters + 'М', 229, 9, { align: 'right' });
-    else { UI.box(ctx, 190, 11, 38, 3, 'K'); UI.box(ctx, 190, 11, 38 * Math.min(1, p.x / this.level.len), 3, 'M'); UI.box(ctx, 189 + 38 * Math.min(1, p.x / this.level.len), 9, 2, 7, 'W'); }
+    this.route.hud(ctx);
+    UI.frame(ctx, 74, 5, 68, 15, 'N', 'K');
+    Font.draw(ctx, 'КОМБО X' + this.combo, 108, 8, {align:'center', color:this.combo > 1 ? 'P' : 'L'});
+    const progress = this.combo === 5 ? 1 : (this.meters - this.streakStart) % 30 / 30;
+    UI.box(ctx, 76, 17, progress * 64, 2, 'P');
+    Font.draw(ctx, this.meters + 'М', 229, 9, { align: 'right' });
+    UI.frame(ctx, 248, 5, 104, 15, 'N', 'K');
+    Font.draw(ctx, 'ОЧКИ ' + this.score, 254, 8, { color: 'W' });
+    UI.box(ctx, 250, 17, this.score % 100, 2, 'M');
+    if (this.speedNotice > 0) Font.draw(ctx, 'СКОРОСТЬ +', 300, 25, { align: 'center', color: 'P', shadow: 'K' });
     UI.frame(ctx, 363, 5, 16, 15, 'N', 'K'); UI.box(ctx, 368, 9, 2, 7, 'W'); UI.box(ctx, 372, 9, 2, 7, 'W');
     if (this.banner > 0) {
       const y = 60 - Math.max(0, this.banner - 2.6) * 160;
