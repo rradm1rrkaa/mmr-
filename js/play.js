@@ -13,6 +13,7 @@ class Play {
   }
   build() {
     if (this.endless) {
+      this.route = new WinterRoute();
       this.builder = new Builder(Math.random, 1, 120); this.level = this.builder.level;
       this.hour = 6.6; this.player.x = 90;
       this.auto = this.runSpeed;
@@ -146,6 +147,7 @@ class Play {
     if (this.endless) {
       const previousLevel = this.speedLevel;
       this.cam += this.auto * dt; this.hour += dt * 0.24;
+      this.route.update(this.cam / 10, dt);
       this.auto = this.runSpeed;
       if (previousLevel !== this.speedLevel) {
         this.speedNotice = 1.2;
@@ -209,13 +211,14 @@ class Play {
       for (const x of [46, 192, 338]) { UI.box(ctx, x - 9, 24, 18, 44, c); UI.box(ctx, x - 9, 24, 18, 2, 'Y'); UI.box(ctx, x - 9, 68, 6, 5, c); UI.box(ctx, x + 3, 68, 6, 5, c); Sprites.draw(ctx, 'shot_star', x, 50); }
       return;
     }
-    Background.draw(ctx, cam, this.hour, this.time); Background.water(ctx, this.time);
+    Background.draw(ctx, cam, this.hour, this.time, this.route); Background.water(ctx, this.time);
     ctx.save(); ctx.translate(-cam, 0); Background.ground(ctx, cam, this.level.solids); ctx.restore();
-    Background.shade(ctx, cam, this.hour); Background.lights(ctx, cam, this.hour);
+    Background.shade(ctx, cam, this.hour); Background.lights(ctx, cam, this.hour, this.route);
+    if (this.route) this.route.weather(ctx, this.time);
   }
   drawFront(ctx, cam) {
     if (this.opt.room) { for (const x of [74, 164, 220, 310]) torch(ctx, x, 98, this.time + x); return; }
-    Background.snow(ctx, 1 / 60, this.player.vx * 0.4);
+    Background.snow(ctx, 1 / 60, this.player.vx * 0.4 + (this.route ? this.route.storm * 130 : 0));
   }
   drawParts(ctx) { for (const p of this.parts) { ctx.fillStyle = PAL[p.c] || p.c; const s = p.s || 2; ctx.fillRect(Math.round(p.x), Math.round(p.y), s, s); } }
   hud(ctx) {
@@ -232,6 +235,7 @@ class Play {
     UI.frame(ctx, 151, 5, 82, 15, 'N', 'K');
     Font.draw(ctx, DayCycle.clock(this.hour), 156, 9, { color: 'P' });
     if (this.endless) {
+      this.route.hud(ctx);
       UI.frame(ctx, 74, 5, 68, 15, 'N', 'K');
       Font.draw(ctx, 'КОМБО X' + this.combo, 108, 8, {align:'center', color:this.combo > 1 ? 'P' : 'L'});
       const progress = this.combo === 5 ? 1 : (this.meters - this.streakStart) % 30 / 30;

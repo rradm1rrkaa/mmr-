@@ -116,7 +116,7 @@ const Background = {
     let x = -(((Math.round(off)) % BG_W) + BG_W) % BG_W;
     for (; x < VIEW_W; x += BG_W) ctx.drawImage(s, x, y);
   },
-  draw(ctx, cam, hour, t) {
+  draw(ctx, cam, hour, t, route) {
     const sky = DayCycle.at(hour);
     sky.bands.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 19, VIEW_W, 20); });
     if (sky.stars > 0) {
@@ -133,7 +133,8 @@ const Background = {
       ctx.globalAlpha = 0.75; Sprites.draw(ctx, 'cloud', x, 34 + (i * 37) % 56); ctx.globalAlpha = 1;
     }
     this.tile(ctx, '02_mountains', cam * 0.12, 52);
-    this.tile(ctx, '03_forest', cam * 0.35, 68);
+    if (route) route.draw(ctx, cam);
+    else this.tile(ctx, '03_forest', cam * 0.35, 68);
     this.tile(ctx, '04_snow', cam * 0.65, SNOW_Y);
   },
   ground(ctx, cam, solids) {
@@ -175,9 +176,9 @@ const Background = {
     b.globalCompositeOperation = 'destination-in'; b.drawImage(a.canvas, 0, 0);
     ctx.drawImage(b.canvas, 0, 0);
   },
-  lights(ctx, cam, hour) {
+  lights(ctx, cam, hour, route) {
     this.orbs(ctx, hour, y => Math.max(0, Math.min(1, (96 - y) / 14)));   // пока светило выше гор
-    const n = DayCycle.at(hour).stars;
+    const n = DayCycle.at(hour).stars * (route ? route.villageLight : 1);
     if (n <= 0) return;
     // Сугробы движутся быстрее домов. Вырезаем их силуэт только из подсветки.
     if (!this.windowLayer) {
