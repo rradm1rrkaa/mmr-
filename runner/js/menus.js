@@ -5,12 +5,10 @@ class Title {
     this.menu = new Menu(stack(192, 108, 128, this.items(), 19));
   }
   items() {
-    const d = Save.data;
     return [
-      ...(d.chapter || d.boss ? [{ label: `ДАЛЬШЕ: ГЛАВА ${d.chapter + 1}`, act: () => Game.go(new Play({ mode: 'story', chapter: d.chapter, room: d.boss })) }] : []),
-      { label: d.chapter || d.boss || d.won ? 'НОВАЯ ИСТОРИЯ' : 'СЮЖЕТ', act: () => { d.chapter = 0; d.boss = false; Save.store(); Game.go(new Play({ mode: 'story', chapter: 0, intro: true })); } },
-      { label: 'БЕСКОНЕЧНЫЙ ЗАБЕГ', kind: 'alt', act: () => Game.go(new Play({ mode: 'endless' })) },
+      { label: 'БЕЖАТЬ', act: () => Game.go(new Play()) },
       { label: 'ЛАРЁК', kind: 'alt', act: () => Game.push(new Shop(null)) },
+      { label: 'К БОЛЬШОЙ ИГРЕ', kind: 'alt', act: () => { location.href = '../index.html'; } },
     ];
   }
   update(dt) { this.t += dt; this.menu.update(); }
@@ -24,7 +22,7 @@ class Title {
     UI.panel(ctx, 112, 18, 160, 78);
     Font.draw(ctx, 'WINTER', 192, 32, { scale: 2, align: 'center', shadow: 'K' });
     Font.draw(ctx, 'RUN', 192, 50, { scale: 3, align: 'center', color: 'M', shadow: 'D' });
-    Font.draw(ctx, 'УСПЕТЬ ДО ПОЛУНОЧИ', 192, 80, { align: 'center', color: 'L' });
+    Font.draw(ctx, 'БЕСКОНЕЧНЫЙ ЗАБЕГ', 192, 80, { align: 'center', color: 'L' });
     this.menu.draw(ctx);
     UI.counter(ctx, 6, 6, Save.data.bank);
     Font.draw(ctx, 'M: ЗВУК ' + (Save.data.muted ? 'ВЫКЛ' : 'ВКЛ'), 378, 204, { align: 'right', color: 'G', shadow: 'K' });
@@ -65,7 +63,7 @@ class GameOver {
     Font.draw(ctx, 'GAME OVER', 192, 54, { scale: 2, align: 'center', color: 'R', shadow: 'K' });
     Font.draw(ctx, p.deathText, 192, 76, { align: 'center', color: 'L' });
     Sprites.draw(ctx, 'icon_gift', 160, 103); Font.draw(ctx, 'ПОДАРКИ: ' + p.score, 170, 94);
-    Font.draw(ctx, p.endless ? `ДИСТАНЦИЯ: ${p.meters} М` : p.boss ? `У БОССА ОСТАЛОСЬ ${Math.ceil(p.boss.hp / p.boss.max * 100)}%` : 'ВРЕМЯ: ' + DayCycle.clock(p.hour), 192, 108, { align: 'center' });
+    Font.draw(ctx, p.endless ? `ДИСТАНЦИЯ: ${p.meters} М` : 'ВРЕМЯ: ' + DayCycle.clock(p.hour), 192, 108, { align: 'center' });
     if (p.record) Font.draw(ctx, 'НОВЫЙ РЕКОРД!', 192, 120, { align: 'center', color: 'P' });
     this.menu.draw(ctx);
   }

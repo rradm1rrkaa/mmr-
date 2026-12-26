@@ -1,9 +1,4 @@
 // Генератор уровней: мир собирается из кусочков, проходимых одним-двумя прыжками
-const CHAPTERS = [
-  { title: 'ГЛАВА 1', name: 'РАССВЕТ', from: 6.6, to: 12.2, len: 5000, seed: 21 },
-  { title: 'ГЛАВА 2', name: 'ПОЛДЕНЬ', from: 12.2, to: 18.9, len: 5800, seed: 77 },
-  { title: 'ГЛАВА 3', name: 'ПОСЛЕДНЯЯ НОЧЬ', from: 18.9, to: 23.6, len: 6600, seed: 135 },
-];
 class Builder {
   constructor(r, hard, speed = 0) {
     this.r = r; this.hard = hard; this.speed = speed; this.x = 0; this.gifts = 0; this.last = null;
@@ -45,29 +40,4 @@ class Builder {
   // куски для бесконечного забега: размеры растут вместе со скоростью
   runGap() { this.go(30); const w = this.speed * 0.32; this.arc(this.x + w / 2, 3, w / 3, 30, 20); this.pit(w); this.go(40); }
   giftRow() { this.go(10); for (let i = 0; i < 4; i++) this.gift(this.x + i * 20, GROUND - 6); this.go(90); }
-}
-// Темница: один экран, две полки, босс
-function buildRoom(n) {
-  const platforms = n === 1 ? [[96, 40], [288, 40]] : [[84, 38], [192, 66], [300, 38]];
-  return {
-    len: VIEW_W, ents: [new Boss(n)],
-    solids: [{ type: 'stone', x: -50, y: GROUND, w: 500, h: 90 }, ...platforms.map(([x, y]) => ({ type: 'platform', oneway: true, x: x - 24, y: GROUND - y, w: 48, h: 8 }))],
-  };
-}
-function buildChapter(n) {
-  const c = CHAPTERS[n], b = new Builder(rng(c.seed), n);
-  if (n === 0) {
-    b.add(new Sign(110, 'A / D ИЛИ СТРЕЛКИ: БЕЖАТЬ')); b.go(60);
-    b.add(new Sign(250, 'SPACE: ПРЫЖОК. ЕЩЁ РАЗ В ВОЗДУХЕ: ДВОЙНОЙ')); b.go(20);
-    b.hop(); b.add(new Sign(b.x + 10, 'S ИЛИ ВНИЗ: ПРИСЕСТЬ')); b.go(30); b.crouch();
-    b.add(new Sign(b.x + 10, 'F ИЛИ КЛИК: СНЕЖОК. ИЛИ ПРЫГАЙ МОБУ НА ГОЛОВУ')); b.go(40); b.mobs();
-    b.add(new Sign(b.x + 20, 'E: КОРОННЫЙ ПРИЁМ ГЕРОЯ')); b.go(40);
-  }
-  let shop = false;
-  while (b.x < c.len - 420) {
-    if (!shop && b.x > c.len * 0.5) { shop = true; b.go(70); b.add(new Kiosk(b.x)); b.go(80); }
-    b.chunk(); b.go(16 + b.r() * 30); }
-  b.go(c.len + 300 - b.x);
-  b.level.len = c.len; b.add(new Door(c.len - 90));
-  return b.level;
 }

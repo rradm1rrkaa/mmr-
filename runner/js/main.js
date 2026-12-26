@@ -11,7 +11,7 @@ const Game = {
     const s = this.top;
     if (Input.pressed('mute')) Sound.mute();
     if (s) s.update(dt);
-    const w = this.scenes[0]; Sound.setSong(w instanceof Play ? (w.boss ? 'boss' : 'run') : w instanceof Ending ? 'run' : 'menu');
+    Sound.setSong(this.scenes[0] instanceof Play ? 'run' : 'menu');
     Touch.sync(this.top);
     Input.endStep();
   },

@@ -1,7 +1,7 @@
-// Игровая сцена: сюжетная глава или бесконечный забег
+// Бесконечный забег
 class Play {
-  constructor(opt) {
-    this.opt = opt; this.endless = opt.mode === 'endless'; this.chapter = opt.chapter || 0;
+  constructor() {
+    this.endless = true;
     this.player = new Player(Save.data.hero, Save.data.hat);
     this.parts = []; this.texts = []; this.time = 0; this.nearDoor = null; this.score = 0; this.cam = 0; this.shake = 0; this.auto = 0; this.kills = 0; this.slowT = 0; this.nextMob = 9;
     this.deathText = ''; this.banner = 3;
@@ -9,34 +9,11 @@ class Play {
     this.safe = { x: this.player.x, y: this.player.y };
   }
   build() {
-    if (this.endless) {
-      this.builder = new Builder(Math.random, 1, 120); this.level = this.builder.level;
-      this.hour = 6.6; this.player.x = 90;
-    } else if (this.opt.room) {
-      this.level = buildRoom(this.chapter); this.hour = CHAPTERS[this.chapter].to; this.boss = this.level.ents[0]; this.player.x = 50; this.banner = 0;
-      // второе дыхание: после поражений у босса добавляем до двух сердец
-      this.player.bonus = Math.min(2, this.opt.tries || 0); this.player.hearts = this.player.maxHearts;
-      Save.data.chapter = this.chapter; Save.data.boss = true; Save.store();
-    } else { this.level = buildChapter(this.chapter); this.hour = CHAPTERS[this.chapter].from; }
+    this.builder = new Builder(Math.random, 1, 120); this.level = this.builder.level;
+    this.hour = 6.6; this.player.x = 90;
     this.ents = this.level.ents.splice(0);
   }
-  restart() { Game.go(new Play({ ...this.opt, intro: false, retry: true, tries: (this.opt.tries || 0) + (this.over ? 1 : 0) })); }
-  // диалог показываем поверх уже нарисованного мира
-  begin() {
-    if (this.opt.intro) Game.push(new Dialogue(STORY.intro));
-    if (this.opt.room && !this.opt.retry) Game.push(new Dialogue(STORY.before[this.chapter]));
-  }
-  enterRoom() { this.sfx('door'); Game.go(new Play({ mode: 'story', chapter: this.chapter, room: true })); }
-  bossDown() {
-    this.dropGifts(20 + this.chapter * 10, this.boss.x, this.boss.y - 20); this.bossTimer = 4;
-  }
-  finishRoom() {
-    Game.push(new Dialogue(STORY.after[this.chapter], () => {
-      const d = Save.data, last = this.chapter === CHAPTERS.length - 1;
-      d.boss = false; d.chapter = last ? 0 : this.chapter + 1; if (last) d.won = true; Save.store();
-      Game.go(last ? new Ending() : new Play({ mode: 'story', chapter: this.chapter + 1 }));
-    }));
-  }
+  restart() { Game.go(new Play()); }
   get meters() { return Math.floor(this.player.x / 10); }
   sfx(name) { Game.sfx(name); }
   dust(x, y, n, c = 'W') { for (let i = 0; i < n; i++) this.parts.push({ x, y, vx: (Math.random() - 0.5) * (50 + n * 5), vy: -Math.random() * (40 + n * 4), t: 0.3 + Math.random() * 0.3, c, g: 220 }); }
@@ -50,10 +27,9 @@ class Play {
   dropGifts(n, x, y) { for (let i = 0; i < n; i++) { const e = new Gift(x, y, i + Math.floor(this.time)); Object.assign(e, { phys: true, wait: 0.25, vx: (Math.random() - 0.5) * 90 + this.auto, vy: -140 - Math.random() * 60 }); this.ents.push(e); } }
   // случайные мобы прилетают и приезжают справа
   spawnMobs(dt) {
-    if (this.opt.room) return;
     this.nextMob -= dt;
-    if (this.nextMob > 0 || (!this.endless && this.player.x > this.level.len - 500)) return;
-    this.nextMob = (this.endless ? 4.5 : 7.5 - this.chapter) + Math.random() * 4;
+    if (this.nextMob > 0 || false) return;
+    this.nextMob = 4.5 + Math.random() * 4;
     const x = this.cam + VIEW_W + 40, solid = this.level.solids.some(s => s.type === 'ground' && s.x < x - 20 && s.x + s.w > x + 20);
     this.ents.push(Math.random() < 0.5 || !solid ? new Mob('crow', x, GROUND - 15) : new Mob('courier', x));
   }
@@ -82,19 +58,14 @@ class Play {
     const p = this.player;
     if (this.over) { this.over -= dt; this.updateParts(dt); this.shake -= dt; if (this.over <= 0) { this.over = 1e-9; this.sfx('over'); Game.push(new GameOver(this)); } return; }
     if (Input.pressed('pause') || (Input.click && Input.click.x > 362 && Input.click.y < 22)) return Game.push(new Pause(this));
-    if (!this.started) { this.started = true; this.begin(); if (Game.top !== this) return; }
-    if (this.bossTimer && (this.bossTimer -= dt) <= 0) { this.bossTimer = 0; return this.finishRoom(); }
     this.nearDoor = null;
     this.time += dt; this.banner -= dt; this.shake -= dt;
     this.advance(dt);
     this.spawnMobs(dt);
-    // дверь обновляется раньше героя, чтобы «вверх» у входа не превращалось в прыжок
-    for (const e of this.ents) if (e instanceof Door) e.update(dt, this);
-    if (Game.top !== this) return;
     p.update(dt, this);
     if (this.endless) p.x = Math.max(this.cam + 30, Math.min(this.cam + 230, p.x));
     else p.x = Math.max(8, Math.min(this.level.len - 8, p.x));
-    for (const e of this.ents) if (!(e instanceof Door) && e.x > this.cam - 120 && e.x < this.cam + VIEW_W + 120) e.update(this.slowT > 0 && (e.isMob || e.foe || e.data || e instanceof Warn) ? dt * 0.35 : dt, this);
+    for (const e of this.ents) if (e.x > this.cam - 120 && e.x < this.cam + VIEW_W + 120) e.update(this.slowT > 0 && (e.isMob) ? dt * 0.35 : dt, this);
     this.slowT -= dt;
     this.ents = this.ents.filter(e => !e.dead && (!this.endless || e.x > this.cam - 100));
     // провал в воду
@@ -118,9 +89,6 @@ class Play {
       while (this.builder.x < this.cam + 900) { this.builder.chunk(); this.builder.go(this.auto * (0.35 + Math.random() * 0.4)); }
       this.ents.push(...this.level.ents.splice(0));
       this.level.solids = this.level.solids.filter(s => s.x + s.w > this.cam - 200);
-    } else if (!this.opt.room) {
-      const c = CHAPTERS[this.chapter], k = Math.min(1, Math.max(this.time / 120, this.player.x / this.level.len));
-      this.hour = Math.max(this.hour, c.from + (c.to - c.from) * k);
     }
   }
   updateParts(dt) {
@@ -133,7 +101,7 @@ class Play {
     const sh = this.shake > 0 ? Math.round(Math.sin(this.shake * 90) * 3) : 0, cam = Math.round(this.cam);
     ctx.save(); ctx.translate(0, sh);
     this.drawBack(ctx, cam);
-    if (this.opt.room) this.drawWorld(ctx, cam); else Background.tinted(ctx, this.hour, c => this.drawWorld(c, cam));
+    Background.tinted(ctx, this.hour, c => this.drawWorld(c, cam));
     this.drawFront(ctx, cam);
     ctx.save(); ctx.translate(-cam, 0);
     for (const e of this.ents) if (e.overlay && e.x > cam - 60 && e.x < cam + VIEW_W + 60) e.overlay(ctx, this);
@@ -155,18 +123,11 @@ class Play {
     ctx.restore();
   }
   drawBack(ctx, cam) {
-    if (this.opt.room) {
-      ctx.drawImage(Sprites.get('dungeon_bg'), 0, 0);
-      const c = BOSSES[this.chapter].banner;
-      for (const x of [46, 192, 338]) { UI.box(ctx, x - 9, 24, 18, 44, c); UI.box(ctx, x - 9, 24, 18, 2, 'Y'); UI.box(ctx, x - 9, 68, 6, 5, c); UI.box(ctx, x + 3, 68, 6, 5, c); Sprites.draw(ctx, 'shot_star', x, 50); }
-      return;
-    }
     Background.draw(ctx, cam, this.hour, this.time); Background.water(ctx, this.time);
     ctx.save(); ctx.translate(-cam, 0); Background.ground(ctx, cam, this.level.solids); ctx.restore();
     Background.shade(ctx, cam, this.hour); Background.lights(ctx, cam, this.hour);
   }
   drawFront(ctx, cam) {
-    if (this.opt.room) { for (const x of [74, 164, 220, 310]) torch(ctx, x, 98, this.time + x); return; }
     Background.snow(ctx, 1 / 60, this.player.vx * 0.4);
   }
   drawParts(ctx) { for (const p of this.parts) { ctx.fillStyle = PAL[p.c] || p.c; const s = p.s || 2; ctx.fillRect(Math.round(p.x), Math.round(p.y), s, s); } }
@@ -184,18 +145,12 @@ class Play {
     UI.frame(ctx, 151, 5, 82, 15, 'N', 'K');
     Font.draw(ctx, DayCycle.clock(this.hour), 156, 9, { color: 'P' });
     if (this.endless) Font.draw(ctx, this.meters + 'М', 229, 9, { align: 'right' });
-    else if (this.boss) Font.draw(ctx, 'БОСС', 229, 9, { align: 'right', color: 'R' });
     else { UI.box(ctx, 190, 11, 38, 3, 'K'); UI.box(ctx, 190, 11, 38 * Math.min(1, p.x / this.level.len), 3, 'M'); UI.box(ctx, 189 + 38 * Math.min(1, p.x / this.level.len), 9, 2, 7, 'W'); }
-    if (this.boss) {
-      const b = this.boss;
-      Font.draw(ctx, b.name, 192, 24, { align: 'center', shadow: 'K' });
-      UI.frame(ctx, 111, 33, 162, 8, 'K', 'W'); UI.box(ctx, 112, 34, 160 * b.hp / b.max, 6, 'R'); UI.box(ctx, 112, 34, 160 * b.hp / b.max, 2, b.rage ? 'P' : 'O');
-    }
     UI.frame(ctx, 363, 5, 16, 15, 'N', 'K'); UI.box(ctx, 368, 9, 2, 7, 'W'); UI.box(ctx, 372, 9, 2, 7, 'W');
     if (this.banner > 0) {
-      const y = 60 - Math.max(0, this.banner - 2.6) * 160, c = CHAPTERS[this.chapter];
-      Font.draw(ctx, this.endless ? 'БЕСКОНЕЧНЫЙ ЗАБЕГ' : c.title, 192, y, { align: 'center', color: 'P', shadow: 'K' });
-      Font.draw(ctx, this.endless ? 'БЕГИ!' : c.name, 192, y + 12, { scale: 2, align: 'center', shadow: 'K' });
+      const y = 60 - Math.max(0, this.banner - 2.6) * 160;
+      Font.draw(ctx, 'БЕСКОНЕЧНЫЙ ЗАБЕГ', 192, y, { align: 'center', color: 'P', shadow: 'K' });
+      Font.draw(ctx, 'БЕГИ!', 192, y + 12, { scale: 2, align: 'center', shadow: 'K' });
     }
   }
 }
