@@ -64,8 +64,8 @@ class GameOver {
     UI.dim(ctx, Math.min(0.6, this.t * 2)); UI.panel(ctx, 102, 38, 180, 138);
     Font.draw(ctx, 'GAME OVER', 192, 54, { scale: 2, align: 'center', color: 'R', shadow: 'K' });
     Font.draw(ctx, p.deathText, 192, 76, { align: 'center', color: 'L' });
-    Sprites.draw(ctx, 'icon_gift', 160, 103); Font.draw(ctx, 'ПОДАРКИ: ' + p.score, 170, 94);
-    Font.draw(ctx, p.endless ? `ДИСТАНЦИЯ: ${p.meters} М` : p.boss ? `У БОССА ОСТАЛОСЬ ${Math.ceil(p.boss.hp / p.boss.max * 100)}%` : 'ВРЕМЯ: ' + DayCycle.clock(p.hour), 192, 108, { align: 'center' });
+    Sprites.draw(ctx, 'icon_gift', 160, 103); Font.draw(ctx, 'ПОДАРКИ: ' + p.gifts, 170, 94);
+    Font.draw(ctx, p.endless ? `${p.meters} М  /  ${p.score} ОЧК.` : p.boss ? `У БОССА ОСТАЛОСЬ ${Math.ceil(p.boss.hp / p.boss.max * 100)}%` : 'ВРЕМЯ: ' + DayCycle.clock(p.hour), 192, 108, { align: 'center' });
     if (p.record) Font.draw(ctx, 'НОВЫЙ РЕКОРД!', 192, 120, { align: 'center', color: 'P' });
     this.menu.draw(ctx);
   }

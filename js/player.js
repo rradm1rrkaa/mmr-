@@ -3,7 +3,8 @@ const VIEW_W = 384, VIEW_H = 216, GROUND = 178;
 const GRAVITY = 900, JUMP_V = 292;
 
 class Player {
-  constructor(heroId, hat) {
+  constructor(heroId, hat, endless = false) {
+    this.endless = endless;
     this.heroId = heroId; this.hero = HEROES[heroId]; this.hat = hat;
     this.x = 60; this.y = GROUND; this.vx = 0; this.vy = 0; this.w = 10; this.h = 20;
     this.dir = 1; this.ground = true; this.coyote = 0; this.buffer = 0; this.anim = 0;
@@ -15,7 +16,7 @@ class Player {
   get extra() { return (this.hat && HATS[this.hat]) || {}; }
   get speedStat() { return this.hero.speed + (this.extra.speed || 0); }
   get power() { return (this.hero.power + (this.extra.power || 0)) * (this.brat > 0 ? 3 : 1); }
-  get maxHearts() { return this.hero.hearts + (this.extra.hearts || 0) + (this.bonus || 0); }
+  get maxHearts() { return this.endless ? 3 : this.hero.hearts + (this.extra.hearts || 0) + (this.bonus || 0); }
   // переодевание в ларьке посреди уровня
   wear(heroId, hat) {
     const lost = this.maxHearts - this.hearts;

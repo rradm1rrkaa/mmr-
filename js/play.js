@@ -2,8 +2,8 @@
 class Play {
   constructor(opt) {
     this.opt = opt; this.endless = opt.mode === 'endless'; this.chapter = opt.chapter || 0;
-    this.player = new Player(Save.data.hero, Save.data.hat);
-    this.parts = []; this.texts = []; this.time = 0; this.nearDoor = null; this.score = 0; this.cam = 0; this.shake = 0; this.auto = 0; this.kills = 0; this.slowT = 0; this.nextMob = 9;
+    this.player = new Player(Save.data.hero, Save.data.hat, this.endless);
+    this.parts = []; this.texts = []; this.time = 0; this.nearDoor = null; this.gifts = 0; this.cam = 0; this.shake = 0; this.auto = 0; this.kills = 0; this.slowT = 0; this.nextMob = 9;
     this.deathText = ''; this.banner = 3;
     this.build();
     this.safe = { x: this.player.x, y: this.player.y };
@@ -12,6 +12,7 @@ class Play {
     if (this.endless) {
       this.builder = new Builder(Math.random, 1, 120); this.level = this.builder.level;
       this.hour = 6.6; this.player.x = 90;
+      this.auto = this.runSpeed;
     } else if (this.opt.room) {
       this.level = buildRoom(this.chapter); this.hour = CHAPTERS[this.chapter].to; this.boss = this.level.ents[0]; this.player.x = 50; this.banner = 0;
       // второе дыхание: после поражений у босса добавляем до двух сердец
@@ -37,13 +38,36 @@ class Play {
       Game.go(last ? new Ending() : new Play({ mode: 'story', chapter: this.chapter + 1 }));
     }));
   }
-  get meters() { return Math.floor(this.player.x / 10); }
+  // Пройденная трасса не уменьшается от отбрасывания или шага назад.
+  get meters() { return Math.floor((this.endless ? this.cam : this.player.x) / 10); }
+  get score() { return this.endless ? this.meters : this.gifts; }
+  get speedLevel() { return Math.floor(this.score / 100); }
+  get runSpeed() {
+    const base = 85 + this.player.speedStat * 1.5;
+    // Каждая сотня ускоряет бег, но скорость остаётся ниже 235 пикселей/с.
+    const level = this.speedLevel;
+    return base + (235 - base) * level / (level + 11);
+  }
+  recoverFromPit() {
+    const p = this.player;
+    if (!this.endless) {
+      Object.assign(p, this.safe, { vx: 0, vy: 0 });
+      return;
+    }
+    // Прежнее место уже может быть за экраном. Оставляем запас для разбега.
+    const target = this.cam + 90;
+    const ground = this.level.solids.find(s => s.type === 'ground' &&
+      s.x + s.w >= Math.max(target, s.x + 12) + 60);
+    Object.assign(p, { x: Math.max(target, ground.x + 12), y: ground.y,
+      on: ground, ground: true, vx: this.auto, vy: 0, bounced: false,
+      jumps: 0, buffer: 0, hurtT: 0, inv: 1.5 });
+  }
   sfx(name) { Game.sfx(name); }
   dust(x, y, n, c = 'W') { for (let i = 0; i < n; i++) this.parts.push({ x, y, vx: (Math.random() - 0.5) * (50 + n * 5), vy: -Math.random() * (40 + n * 4), t: 0.3 + Math.random() * 0.3, c, g: 220 }); }
   text(s, x, y, color = 'P') { this.texts.push({ s, x, y, color, t: 0.9 }); }
   addGift(n, x, y) {
     n *= this.player.extra.gifts || 1;
-    this.score += n; Save.data.bank += n; Save.store();
+    this.gifts += n; Save.data.bank += n; Save.store();
     this.sfx('gift'); this.text('+' + n, x, y - 6);
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; this.parts.push({ x, y, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, t: 0.3, c: i % 2 ? 'P' : 'W' }); }
   }
@@ -65,7 +89,7 @@ class Play {
       return;
     }
     this.shake = 0.25; this.sfx('hurt'); this.lastHurt = type + ' ' + ((src && src.kind) || '');
-    p.hearts = this.endless ? 0 : p.hearts - 1; p.inv = 1.5; p.hurtT = 0.3;
+    p.hearts--; p.inv = 1.5; p.hurtT = 0.3;
     if (src) { p.vx = (p.x < src.x ? -1 : 1) * 150; p.vy = -170; p.bounced = true; }
     this.dust(p.x, p.y - 10, 10, 'R');
     if (p.hearts <= 0) this.lose(type);
@@ -100,8 +124,8 @@ class Play {
     // провал в воду
     if (p.ground && p.on && p.on.type === 'ground' && p.x > p.on.x + 14 && p.x < p.on.x + p.on.w - 14) this.safe = { x: p.x, y: p.y };
     if (p.y > GROUND + 46) {
-      this.dust(p.x, GROUND + 14, 16, 'G'); p.inv = 0; this.hurt(null, 'pit');
-      if (!this.over) { p.x = this.safe.x; p.y = this.safe.y; p.vx = p.vy = 0; }
+      this.dust(p.x, GROUND + 14, 16, 'G'); if (!this.endless) p.inv = 0; this.hurt(null, 'pit');
+      if (!this.over) this.recoverFromPit();
     }
     this.updateParts(dt);
     if (this.endless) return;
@@ -112,8 +136,13 @@ class Play {
   // время суток и генерация мира
   advance(dt) {
     if (this.endless) {
-      this.auto = Math.min(235, 85 + this.player.speedStat * 1.5 + this.time * 1.5);
+      const previousLevel = this.speedLevel;
       this.cam += this.auto * dt; this.hour += dt * 0.24;
+      this.auto = this.runSpeed;
+      if (previousLevel !== this.speedLevel) {
+        this.speedNotice = 1.2;
+        this.sfx('gift');
+      } else if (this.speedNotice > 0) this.speedNotice -= dt;
       this.builder.speed = this.auto;
       while (this.builder.x < this.cam + 900) { this.builder.chunk(); this.builder.go(this.auto * (0.35 + Math.random() * 0.4)); }
       this.ents.push(...this.level.ents.splice(0));
@@ -172,10 +201,10 @@ class Play {
   drawParts(ctx) { for (const p of this.parts) { ctx.fillStyle = PAL[p.c] || p.c; const s = p.s || 2; ctx.fillRect(Math.round(p.x), Math.round(p.y), s, s); } }
   hud(ctx) {
     const p = this.player;
-    UI.counter(ctx, 5, 5, this.score);
-    if (!this.endless) for (let i = 0; i < p.maxHearts; i++) Sprites.draw(ctx, i < p.hearts ? 'icon_heart' : 'icon_heart_empty', 11 + i * 12, 33);
+    UI.counter(ctx, 5, 5, this.gifts);
+    for (let i = 0; i < p.maxHearts; i++) Sprites.draw(ctx, i < p.hearts ? 'icon_heart' : 'icon_heart_empty', 11 + i * 12, 33);
     // коронный приём и шапка-оберег
-    const ay = this.endless ? 23 : 37, w = Font.width(p.hero.ability) + 20, k = Math.max(0, Math.min(1, 1 - p.cd / ABILITY_CD)), on = Math.max(p.brat, p.flow, p.hero === HEROES.fur ? this.slowT : 0) > 0;
+    const ay = 37, w = Font.width(p.hero.ability) + 20, k = Math.max(0, Math.min(1, 1 - p.cd / ABILITY_CD)), on = Math.max(p.brat, p.flow, p.hero === HEROES.fur ? this.slowT : 0) > 0;
     UI.frame(ctx, 5, ay, w, 13, k === 1 || on ? 'D' : 'N', 'K'); UI.box(ctx, 6, ay + 10, (w - 2) * k, 2, k === 1 ? 'P' : 'M');
     Font.draw(ctx, 'E', 9, ay + 2, { color: 'P' }); Font.draw(ctx, p.hero.ability, 18, ay + 2, { color: k === 1 || on ? 'W' : 'G' });
     if (p.extra.guard) { ctx.globalAlpha = p.guardT > 0 ? 0.35 : 1; Sprites.draw(ctx, 'hat_santa', 5 + w + 12, ay + 12); ctx.globalAlpha = 1; }
@@ -183,7 +212,13 @@ class Play {
     // часы и путь до двери
     UI.frame(ctx, 151, 5, 82, 15, 'N', 'K');
     Font.draw(ctx, DayCycle.clock(this.hour), 156, 9, { color: 'P' });
-    if (this.endless) Font.draw(ctx, this.meters + 'М', 229, 9, { align: 'right' });
+    if (this.endless) {
+      Font.draw(ctx, this.meters + 'М', 229, 9, { align: 'right' });
+      UI.frame(ctx, 248, 5, 104, 15, 'N', 'K');
+      Font.draw(ctx, 'ОЧКИ ' + this.score, 254, 8, { color: 'W' });
+      UI.box(ctx, 250, 17, this.score % 100, 2, 'M');
+      if (this.speedNotice > 0) Font.draw(ctx, 'СКОРОСТЬ +', 300, 25, { align: 'center', color: 'P', shadow: 'K' });
+    }
     else if (this.boss) Font.draw(ctx, 'БОСС', 229, 9, { align: 'right', color: 'R' });
     else { UI.box(ctx, 190, 11, 38, 3, 'K'); UI.box(ctx, 190, 11, 38 * Math.min(1, p.x / this.level.len), 3, 'M'); UI.box(ctx, 189 + 38 * Math.min(1, p.x / this.level.len), 9, 2, 7, 'W'); }
     if (this.boss) {
