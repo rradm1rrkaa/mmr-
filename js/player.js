@@ -1,0 +1,88 @@
+// Физика и управление героем
+const VIEW_W = 384, VIEW_H = 216, GROUND = 178;
+const GRAVITY = 900, JUMP_V = 292;
+
+class Player {
+  constructor(heroId, hat) {
+    this.heroId = heroId; this.hero = HEROES[heroId]; this.hat = hat;
+    this.x = 60; this.y = GROUND; this.vx = 0; this.vy = 0; this.w = 10; this.h = 20;
+    this.dir = 1; this.ground = true; this.coyote = 0; this.buffer = 0; this.anim = 0;
+    this.crouching = false; this.inv = 0; this.hurtT = 0; this.jumps = 0;
+    this.maxHearts = this.hero.hearts; this.hearts = this.maxHearts;
+  }
+  get speedStat() { return this.hero.speed; }
+  get maxSpeed() { return this.speedStat * 5; }
+  box() { return { x: this.x - this.w / 2, y: this.y - this.h, w: this.w, h: this.h }; }
+
+  update(dt, g) {
+    const stun = this.hurtT > 0;
+    let ax = 0;
+    if (!stun) ax = (Input.down('right') ? 1 : 0) - (Input.down('left') ? 1 : 0);
+    this.crouching = this.ground && Input.down('down') && !stun;
+    this.h = this.crouching ? 11 : 20;
+    if (ax) this.dir = ax;
+    const target = ax * this.maxSpeed * (this.crouching ? 0.55 : 1);
+    const acc = this.ground ? 900 : 620;
+    if (!stun) this.vx += Math.max(-acc * dt, Math.min(acc * dt, target - this.vx));
+
+    // прыжок: буфер нажатия, запас на краю и высота по удержанию
+    const jumpKey = Input.pressed('jump') || (Input.pressed('up') && !g.nearDoor);
+    if (jumpKey) this.buffer = 0.12; else this.buffer -= dt;
+    this.coyote = this.ground ? 0.09 : this.coyote - dt;
+    if (this.ground) this.jumps = 0;
+    if (this.buffer > 0 && !stun) {
+      if (this.coyote > 0) this.doJump(g, JUMP_V);
+      else if (this.jumps < this.hero.jump) { this.jumps++; this.doJump(g, JUMP_V * 0.85); }
+    }
+    if (this.vy < -110 && !Input.down('jump') && !Input.down('up') && !this.bounced) this.vy = -110;
+    if (this.vy >= 0) this.bounced = false;
+    this.vy = Math.min(this.vy + GRAVITY * dt, 420);
+
+    const wasAir = !this.ground;
+    moveBody(this, dt, g.level);
+    if (wasAir && this.ground) g.dust(this.x, this.y, 3);
+    this.inv -= dt; this.hurtT -= dt;
+    this.anim += Math.abs(this.vx) > 12 ? dt * Math.abs(this.vx) / 9 : dt * 2.2;
+  }
+  doJump(g, v) {
+    this.vy = -v; this.ground = false; this.coyote = 0; this.buffer = 0;
+    g.dust(this.x, this.y, 4); g.sfx('jump');
+  }
+  frame() {
+    if (this.hurtT > 0) return 'hurt';
+    if (!this.ground) return 'jump';
+    if (this.crouching) return 'crouch';
+    if (Math.abs(this.vx) > 12) return 'run_' + (1 + Math.floor(this.anim) % 4);
+    return 'idle_' + (1 + Math.floor(this.anim) % 2);
+  }
+  draw(ctx) {
+    if (this.inv > 0 && this.hurtT <= 0 && Math.floor(this.inv * 14) % 2) return;
+    Sprites.draw(ctx, heroSprite(this.heroId, this.frame(), this.hat), this.x, this.y + 2, { flip: this.dir < 0 });
+  }
+}
+
+const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+// Движение с коллизиями: solids твёрдые, oneway держат только сверху
+function moveBody(b, dt, level) {
+  const near = level.solids.filter(s => s.x < b.x + 60 && s.x + s.w > b.x - 60);
+  b.x += b.vx * dt;
+  b.wall = 0;
+  for (const s of near) {
+    if (s.oneway) continue;
+    const r = { x: b.x - b.w / 2, y: b.y - b.h, w: b.w, h: b.h - 0.01 };
+    if (!overlap(r, s)) continue;
+    if (b.y - s.y < 4 && b.vy >= 0) continue;      // мелкая ступенька
+    b.wall = b.x < s.x + s.w / 2 ? 1 : -1;
+    b.x = b.wall > 0 ? s.x - b.w / 2 : s.x + s.w + b.w / 2;
+    b.vx = 0;
+  }
+  const oldY = b.y;
+  b.y += b.vy * dt;
+  b.ground = false;
+  for (const s of near) {
+    if (b.x + b.w / 2 <= s.x || b.x - b.w / 2 >= s.x + s.w) continue;
+    if (b.vy >= 0 && oldY <= s.y + 4 && b.y >= s.y) { b.y = s.y; b.vy = 0; b.ground = true; b.on = s; }
+    else if (!s.oneway && b.vy < 0 && oldY - b.h >= s.y + s.h - 1 && b.y - b.h < s.y + s.h) { b.y = s.y + s.h + b.h; b.vy = 0; }
+  }
+}

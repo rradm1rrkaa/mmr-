@@ -1,0 +1,41 @@
+// Цикл с фиксированным шагом и стек сцен: обновляется верхняя, рисуются все
+const Game = {
+  scenes: [], t: 0,
+  get top() { return this.scenes[this.scenes.length - 1]; },
+  go(scene) { this.scenes = [scene]; Input.clear(); },
+  push(scene) { this.scenes.push(scene); Input.clear(); },
+  pop() { this.scenes.pop(); Input.clear(); },
+  step(dt = 1 / 60) {
+    this.t += dt;
+    const s = this.top;
+    if (s) s.update(dt);
+    Input.endStep();
+  },
+  draw() { for (const s of this.scenes) s.draw(this.ctx); },
+  fit() {
+    // целый множитель в физических пикселях, чтобы пиксели были ровными
+    const dpr = devicePixelRatio || 1;
+    const k = Math.min(innerWidth * dpr / VIEW_W, innerHeight * dpr / VIEW_H);
+    const s = (k >= 1 ? Math.floor(k) : k) / dpr;
+    this.canvas.style.width = VIEW_W * s + 'px';
+    this.canvas.style.height = VIEW_H * s + 'px';
+  },
+  start() {
+    this.canvas = document.getElementById('game');
+    this.ctx = this.canvas.getContext('2d');
+    this.ctx.imageSmoothingEnabled = false;
+    Input.init(this.canvas);
+    this.fit();
+    addEventListener('resize', () => this.fit());
+    this.go(new Play());
+    let last = performance.now(), acc = 0;
+    const loop = now => {
+      acc += Math.min(0.1, (now - last) / 1000); last = now;
+      while (acc >= 1 / 60) { this.step(); acc -= 1 / 60; }
+      this.draw();
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  },
+};
+addEventListener('load', () => Game.start());
