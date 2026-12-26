@@ -2,13 +2,14 @@
 const VIEW_W = 384, VIEW_H = 216, GROUND = 178;
 const GRAVITY = 900, JUMP_V = 292;
 
+const SNOWBALL_LIMIT = 10, SNOWBALL_COOLDOWN = 5;
 class Player {
   constructor(heroId, hat, endless = false) {
     this.endless = endless;
     this.heroId = heroId; this.hero = HEROES[heroId]; this.hat = hat;
     this.x = 60; this.y = GROUND; this.vx = 0; this.vy = 0; this.w = 10; this.h = 20;
     this.dir = 1; this.ground = true; this.coyote = 0; this.buffer = 0; this.anim = 0;
-    this.crouching = false; this.inv = 0; this.hurtT = 0; this.jumps = 0; this.reload = 0;
+    this.crouching = false; this.inv = 0; this.hurtT = 0; this.jumps = 0; this.reload = 0; this.snowballs = SNOWBALL_LIMIT;
     this.cd = 0; this.brat = 0; this.flow = 0; this.guardT = 0; this.bubble = null;
     this.bonus = 0;
     this.hearts = this.maxHearts;
@@ -51,12 +52,17 @@ class Player {
     if (this.vy >= 0) this.bounced = false;
     this.vy = Math.min(this.vy + GRAVITY * dt, 420);
 
-    this.reload -= dt; this.cd -= dt; this.guardT -= dt; this.brat -= dt; this.flow -= dt;
+    this.reload = Math.max(0, this.reload - dt);
+    if (this.reload < 1e-8) {
+      this.reload = 0;
+      if (!this.snowballs) this.snowballs = SNOWBALL_LIMIT;
+    }
+    this.cd -= dt; this.guardT -= dt; this.brat -= dt; this.flow -= dt;
     if (this.bubble && (this.bubble.t -= dt) <= 0) this.bubble = null;
     if (Input.pressed('ability') && !stun) { if (this.cd <= 0) { this.cd = ABILITY_CD; ABILITIES[this.heroId](this, g); } else g.sfx('no'); }
     if (this.flow > 0) { this.inv = Math.max(this.inv, 0.05); g.parts.push({ x: this.x - this.dir * 6, y: this.y - 4 - Math.random() * 18, vx: -this.dir * 60, vy: 0, t: 0.35, c: ['M', 'P', 'R'][Math.floor(Math.random() * 3)], s: 3 }); }
     if (this.brat > 0 && Math.random() < 0.3) g.parts.push({ x: this.x + (Math.random() - 0.5) * 16, y: this.y - Math.random() * 24, vx: 0, vy: -40, t: 0.4, c: 'P' });
-    if (Input.down('fire') && this.reload <= 0 && !stun) this.fire(g);
+    if ((Input.down('fire') || Input.pressed('fire')) && !stun) this.fire(g);
 
     const wasAir = !this.ground;
     moveBody(this, dt, g.level);
@@ -69,7 +75,10 @@ class Player {
     g.dust(this.x, this.y, 4); g.sfx('jump');
   }
   fire(g) {
-    this.reload = 0.3; g.sfx('throw');
+    if (this.reload > 0 || this.snowballs === 0) return;
+    this.snowballs--;
+    this.reload = this.snowballs ? 0.3 : SNOWBALL_COOLDOWN;
+    g.sfx('throw');
     g.ents.push(new Snowball(this.x + this.dir * 9, this.y - (this.crouching ? 3 : 9), this.dir, this.power, this.brat > 0 ? { word: 'БРАТ', pierce: true, life: 1.1 } : {}));
   }
   frame() {

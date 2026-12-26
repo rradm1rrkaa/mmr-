@@ -60,7 +60,7 @@ function buildChapter(n) {
     b.add(new Sign(110, 'A / D ИЛИ СТРЕЛКИ: БЕЖАТЬ')); b.go(60);
     b.add(new Sign(250, 'SPACE: ПРЫЖОК. ЕЩЁ РАЗ В ВОЗДУХЕ: ДВОЙНОЙ')); b.go(20);
     b.hop(); b.add(new Sign(b.x + 10, 'S ИЛИ ВНИЗ: ПРИСЕСТЬ')); b.go(30); b.crouch();
-    b.add(new Sign(b.x + 10, 'F ИЛИ КЛИК: СНЕЖОК. ИЛИ ПРЫГАЙ МОБУ НА ГОЛОВУ')); b.go(40); b.mobs();
+    b.add(new Sign(b.x + 10, 'F ИЛИ КЛИК: 10 СНЕЖКОВ. ПЕРЕЗАРЯДКА 5 СЕКУНД')); b.go(40); b.mobs();
     b.add(new Sign(b.x + 20, 'E: КОРОННЫЙ ПРИЁМ ГЕРОЯ')); b.go(40);
   }
   let shop = false;
