@@ -150,7 +150,9 @@ class World {
     // здоровье
     UI.frame(ctx, 6, H - 34, 116, 28, 'N', 'K'); UI.frame(ctx, 8, H - 32, 24, 24, 'S', 'K'); heroFace(ctx, p.heroId, p.hat, undefined, 9, H - 31, 22);
     UI.box(ctx, 36, H - 30, 82, 9, 'K'); UI.box(ctx, 37, H - 29, 80 * p.hp / p.maxHp, 7, p.hp < p.maxHp * 0.3 ? 'R' : 'M'); UI.box(ctx, 37, H - 29, 80 * p.hp / p.maxHp, 2, p.hp < p.maxHp * 0.3 ? 'O' : 'C'); if (p.shield > 0) UI.box(ctx, 37, H - 23, 80 * p.shield / 40, 1, 'P'); Font.draw(ctx, Math.ceil(p.hp), 77, H - 29, { align: 'center', color: 'K' });
-    const k = clamp(1 - p.cd / 14, 0, 1); Font.draw(ctx, 'Q', 36, H - 17, { color: 'P' }); UI.box(ctx, 44, H - 17, 74, 8, 'K'); UI.box(ctx, 45, H - 16, 72 * k, 6, k === 1 ? 'D' : 'S'); Font.draw(ctx, p.hero.ability.slice(0, 12), 81, H - 16, { align: 'center', color: k === 1 ? 'W' : 'G' });
+    const vest = p.heroId === 'vest';
+    const k = vest && p.buffs.armor > 0 ? p.buffs.armor / VEST_ACTIVE : clamp(1 - p.cd / (vest ? VEST_RECHARGE : 14), 0, 1);
+    Font.draw(ctx, 'Q', 36, H - 17, { color: 'P' }); UI.box(ctx, 44, H - 17, 74, 8, 'K'); UI.box(ctx, 45, H - 16, 72 * k, 6, k === 1 ? 'D' : 'S'); Font.draw(ctx, vest ? vestLabel(p.buffs.armor, p.cd) : p.hero.ability.slice(0, 12), 81, H - 16, { align: 'center', color: k === 1 ? 'W' : 'G' });
     // оружие
     [p.basic(), ...st.slots].forEach((s, i) => { const x = 128 + i * 46, on = st.cur === i; UI.frame(ctx, x, H - 28 - (on ? 3 : 0), 43, 22, on ? 'D' : 'N', on ? 'P' : 'K'); Font.draw(ctx, i + 1, x + 3, H - 26 - (on ? 3 : 0), { color: 'G' }); if (!s) return; Sprites.draw(ctx, 'gun_' + s.id, x + 23, H - 13 - (on ? 3 : 0)); Font.draw(ctx, Math.floor(s.ammo), x + 40, H - 14 - (on ? 3 : 0), { align: 'right', color: s.ammo < (s.base ? 4 : WEAPONS[s.id].ammo * 0.25) ? 'R' : 'P', shadow: 'K' }); });
     // сумка

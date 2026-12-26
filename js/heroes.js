@@ -80,3 +80,21 @@ function pawStrike(world, x, y) {
     }));
   }
 }
+
+Sprites.def('helper', 22, 24, g => g.rect(3, 5, 16, 12, 'I').rect(16, 5, 3, 12, 'L').rect(5, 7, 11, 8, 'K').rect(7, 9, 2, 3, 'M').rect(12, 9, 2, 3, 'M').rect(9, 13, 3, 1, 'M').rect(10, 1, 1, 4, 'G').rect(9, 0, 3, 2, 'M').rect(7, 18, 8, 2, 'S').rect(9, 20, 4, 1, 'C').rect(10, 21, 2, 1, 'P').outline());
+const VEST_ACTIVE = 7, VEST_RECHARGE = 20;
+// Пока работает щит, отсчёт восстановления ещё не начался.
+function tickAbility(player, dt) {
+  const armor = player.buffs ? player.buffs.armor : player.armor;
+  if (armor > 0) {
+    const left = armor - dt;
+    if (player.buffs) player.buffs.armor = left < 1e-8 ? 0 : left;
+    else player.armor = left < 1e-8 ? 0 : left;
+    dt = Math.max(0, -left);
+  }
+  player.cd -= dt;
+  if (player.cd < 1e-8) player.cd = 0;
+}
+function vestLabel(armor, cd) {
+  return armor > 0 ? 'ЩИТ ' + Math.ceil(armor - 1e-8) + ' С' : cd > 0 ? 'КД ' + Math.ceil(cd - 1e-8) + ' С' : 'БРОНЯ';
+}

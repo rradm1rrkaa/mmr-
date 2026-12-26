@@ -22,8 +22,8 @@ class Player {
   shoulder() { return [this.x + this.dir * 1, this.y - (this.crouch ? 6 : this.hero.skin ? 13 : 10) - (this.board ? 7 : 0)]; }
 
   update(dt, w) {
-    for (const k in this.buffs) this.buffs[k] -= dt;
-    this.inv -= dt; this.hurtT -= dt; this.reload -= dt; this.recoil -= dt; this.empty -= dt; this.dashCd -= dt; this.cd -= dt; this.guardT -= dt; this.drop -= dt; this.frozen -= dt;
+    for (const k in this.buffs) if (k !== 'armor') this.buffs[k] -= dt;
+    this.inv -= dt; this.hurtT -= dt; this.reload -= dt; this.recoil -= dt; this.empty -= dt; this.dashCd -= dt; tickAbility(this, dt); this.guardT -= dt; this.drop -= dt; this.frozen -= dt;
     if (this.bubble && (this.bubble.t -= dt) <= 0) this.bubble = null;
     this.st.java = Math.min(JAVA_MAX, this.st.java + dt * 1.5); boardTick(this, dt, w); if (Input.pressed('board')) rideBoard(this, w);
     if (this.buffs.rainbow > 0) { this.hp = Math.min(this.maxHp, this.hp + dt * 5); w.parts.push({ x: this.x + (Math.random() - 0.5) * 18, y: this.y - Math.random() * 34, vx: 0, vy: -30, t: 0.5, c: HUES[Math.floor(Math.random() * 8)] }); }
@@ -44,7 +44,7 @@ class Player {
     // рывок
     if (Input.pressed('dash') && this.dashCd <= 0 && !stun) { this.dash = 0.17; this.dashCd = 0.75 * Math.max(0.35, 1 - this.bo.dash); this.dashDir = ax || this.dir; this.inv = Math.max(this.inv, 0.2); w.sfx('dash'); w.puff(this.x, this.y, 6); }
     if (this.dash > 0) { this.dash -= dt; this.vx = this.dashDir * 330; this.vy = Math.min(this.vy, 0) * 0.5; if (Math.random() < 0.7) w.ghosts.push({ x: this.x, y: this.y, f: 'run_1', d: this.dir, t: 0.22 }); }
-    else if (!stun || this.frozen > 0) { const target = ax * this.speed * (this.crouch ? 0.45 : 1), acc = this.ground ? 1100 : 760; this.vx += clamp(target - this.vx, -acc * dt, acc * dt); }
+    else if (!stun || this.frozen > 0) { const target = ax * this.speed * (this.buffs.chilled > 0 ? 0.4 : 1) * (this.crouch ? 0.45 : 1), acc = this.ground ? 1100 : 760; this.vx += clamp(target - this.vx, -acc * dt, acc * dt); }
     // прыжок
     if (Input.pressed('jump')) { if (Dn && this.ground && this.onOneway) { this.drop = 0.18; this.y += 1; this.ground = false; } else this.buffer = 0.12; } else this.buffer -= dt;
     this.coyote = this.ground ? 0.09 : this.coyote - dt; if (this.ground) this.jumps = 0;
@@ -81,7 +81,7 @@ class Player {
     for (let i = 0; i < 3; i++) if (Input.pressed('slot' + (i + 1))) { if (!i || st.slots[i - 1]) { st.cur = i; w.sfx('click'); } }
     if (Input.wheel || Input.pressed('swap')) { let c = st.cur; for (let i = 0; i < 3; i++) { c = (c + (Input.wheel < 0 ? 2 : 1)) % 3; if (!c || st.slots[c - 1]) break; } st.cur = c; w.sfx('click'); }
     if (this.frozen > 0) return;
-    if (Input.pressed('ability')) { if (this.cd <= 0) { this.cd = 14; ABILITIES[this.heroId](this, w); w.noise(this.x, this.y, 200); if (w.net) w.net.ability(this.heroId); } else w.sfx('no'); }
+    if (Input.pressed('ability')) { if (this.cd <= 0) { this.cd = this.heroId === 'vest' ? VEST_RECHARGE : 14; ABILITIES[this.heroId](this, w); w.noise(this.x, this.y, 200); if (w.net) w.net.ability(this.heroId); } else w.sfx('no'); }
     const own = Object.keys(ITEMS).filter(k => st.bag[k] > 0);
     if (!own.includes(st.item)) st.item = own[0] || null;
     if (Input.pressed('nextitem') && own.length) { st.item = own[(own.indexOf(st.item) + 1) % own.length]; w.sfx('click'); }
@@ -119,5 +119,5 @@ const ABILITIES = {
   macan(p, w) { p.buffs.brat = 6; p.bubble = { s: 'БРАТ.', t: 1.6 }; w.sfx('brat'); w.puff(p.x, p.y - 14, 16, 'Y'); },
   madk1d(p, w) { p.buffs.flow = 4; p.bubble = { s: 'ФЛОУ!', t: 1 }; w.sfx('flow'); },
   shlepa(p, w) { pawStrike(w, p.x, p.y); w.sfx('slap'); w.shake = 0.35; w.text('ШЛЁП!', p.x, p.y - 40, 'P'); w.ring(p.x, p.y - 10, 110, 'P'); for (const e of w.targetsFor({ owner: w.me })) if (Math.hypot(e.x - p.x, e.y - p.y) < 110) e.hit(48 * p.power, w, { x: p.x, y: p.y, push: 240, owner: w.me }); for (const s of w.shots) if ((s.team === 'e' || (w.pvp && s.owner !== w.me)) && Math.hypot(s.x - p.x, s.y - p.y) < 120) s.dead = true; },
-  capy(p, w) { w.slowT = 5; p.bubble = { s: 'ЧИЛЛ.', t: 1.4 }; p.heal(30, w); w.sfx('chill'); },
+  capy(p, w) { w.slowT = 5; p.bubble = { s: 'ЧИЛЛ.', t: 1.4 }; p.heal(25, w); w.sfx('chill'); },
 };

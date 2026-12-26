@@ -17,7 +17,6 @@ fireWeapon = function (w, id, o) {
 const shotDraw = Shot.prototype.draw; Shot.prototype.draw = function (c) { if (!this.code) return shotDraw.call(this, c); const a = this.bounce || this.back ? 0 : Math.atan2(this.vy, this.vx), flip = Math.cos(a) < 0; c.save(); c.translate(Math.round(this.x), Math.round(this.y)); c.rotate(flip ? a + Math.PI : a); Font.draw(c, this.word, 0, -4, { align: 'center', color: this.wc, shadow: 'K' }); c.restore(); };
 
 // ---- ИИ-помощник
-Sprites.def('helper', 22, 24, g => g.rect(3, 5, 16, 12, 'I').rect(16, 5, 3, 12, 'L').rect(5, 7, 11, 8, 'K').rect(7, 9, 2, 3, 'M').rect(12, 9, 2, 3, 'M').rect(9, 13, 3, 1, 'M').rect(10, 1, 1, 4, 'G').rect(9, 0, 3, 2, 'M').rect(7, 18, 8, 2, 'S').rect(9, 20, 4, 1, 'C').rect(10, 21, 2, 1, 'P').outline());
 class Helper extends Ent {
   constructor(p) { super(p.x, p.y - 40, 12, 12); this.always = true; this.life = 15; this.cd = 0.4; this.say = 0.3; this.bub = null; this.n = 0; }
   update(dt, w) {
@@ -41,7 +40,7 @@ function freezeScreen(w, x, y, pull) {
 
 Object.assign(ABILITIES, {
   danila(p, w) { for (const e of w.ents) if (e instanceof Helper) e.dead = true; w.add(new Helper(p)); w.sfx('magic'); w.ring(p.x, p.y - 20, 60, 'M'); p.bubble = { s: 'Помощник, ко мне!', t: 1.2 }; },
-  vest(p, w) { p.buffs.armor = 7; w.sfx('guard'); w.ring(p.x, p.y - 12, 80, 'C'); },
+  vest(p, w) { p.buffs.armor = VEST_ACTIVE; w.sfx('guard'); w.ring(p.x, p.y - 12, 80, 'C'); },
   hoodie(p, w) { p.bubble = { s: 'СОЛО!', t: 1.2 }; for (let i = 0; i < 6; i++) { const o = { x: p.x, y: p.y - 12, ang: i / 6 * 6.283 + p.ang, k: p.power, owner: w.me, seed: 1 }; fireWeapon(w, 'mic', o); if (w.net) w.net.fired('mic', o); } },
   blond(p, w) { p.buffs.rapid = 8; p.reload = p.empty = 0; for (const s of p.st.slots) if (s) s.ammo = Math.max(s.ammo, WEAPONS[s.id].ammo); p.st.snow = SNOW_MAX; w.sfx('chest'); w.text('ЗАРЯДЫ ПОПОЛНЕНЫ', p.x, p.y - 50, 'P'); w.ring(p.x, p.y - 12, 60, 'P'); },
   fur(p, w) { w.sfx('ice'); w.ring(p.x, p.y - 12, 230, 'C'); freezeScreen(w, w.cam.x, w.cam.y, true); },

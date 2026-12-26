@@ -27,7 +27,7 @@ class Player {
   box() { return { x: this.x - this.w / 2, y: this.y - this.h, w: this.w, h: this.h }; }
 
   update(dt, g) {
-    for (const key of ['armor', 'rapid', 'rainbow']) this[key] = Math.max(0, this[key] - dt);
+    for (const key of ['rapid', 'rainbow']) this[key] = Math.max(0, this[key] - dt);
     if (this.rainbow > 0) {
       if (this.rainbow <= 4 && this.rainbow + dt > 4) g.heal(1);
       g.parts.push({ x: this.x, y: this.y - Math.random() * 22, vx: 0, vy: -15, t: 0.3, c: HUES[Math.floor(this.rainbow * 10) % 8] });
@@ -39,7 +39,7 @@ class Player {
     this.h = this.crouching ? 11 : 20;
     if (ax) this.dir = ax;
     let target = ax * this.maxSpeed * (this.crouching ? 0.55 : 1);
-    if (g.auto) { target = g.auto + ax * 45 + (this.rainbow > 0 ? 35 : 0); this.dir = 1; }   // забег: мир гонит вперёд сам
+    if (g.auto) { target = g.auto + ax * 45 + (this.flow > 0 ? 50 : this.rainbow > 0 ? 35 : 0); this.dir = 1; }   // забег: мир гонит вперёд сам
     const acc = this.ground ? 900 : 620;
     if (!stun) this.vx += Math.max(-acc * dt, Math.min(acc * dt, target - this.vx));
 
@@ -61,11 +61,11 @@ class Player {
       this.reload = 0;
       if (!this.snowballs) this.snowballs = SNOWBALL_LIMIT;
     }
-    this.cd -= dt; this.guardT -= dt; this.brat -= dt; this.flow -= dt;
+    tickAbility(this, dt); this.guardT -= dt; this.brat -= dt; this.flow -= dt;
     if (this.bubble && (this.bubble.t -= dt) <= 0) this.bubble = null;
     this.boardCd -= dt; if (this.board && (this.board.t -= dt) <= 0) { this.board = null; this.boardCd = 20; }
     if (Input.pressed('board')) { const b = BOARDS[Save.data.board]; if (b && !this.board && this.boardCd <= 0) { this.board = { t: b.time * Meta.bonus(), id: Save.data.board }; g.sfx('slide'); } else g.sfx('no'); }
-    if (Input.pressed('ability') && !stun) { if (this.cd <= 0) { this.cd = ABILITY_CD; (ABILITIES[this.heroId] || ABILITIES[this.hero.like])(this, g); } else g.sfx('no'); }
+    if (Input.pressed('ability') && !stun) { if (this.cd <= 0) { this.cd = this.heroId === 'vest' ? VEST_RECHARGE : ABILITY_CD; ABILITIES[this.heroId](this, g); } else g.sfx('no'); }
     if (this.flow > 0) { this.inv = Math.max(this.inv, 0.05); g.parts.push({ x: this.x - this.dir * 6, y: this.y - 4 - Math.random() * 18, vx: -this.dir * 60, vy: 0, t: 0.35, c: ['M', 'P', 'R'][Math.floor(Math.random() * 3)], s: 3 }); }
     if (this.brat > 0 && Math.random() < 0.3) g.parts.push({ x: this.x + (Math.random() - 0.5) * 16, y: this.y - Math.random() * 24, vx: 0, vy: -40, t: 0.4, c: 'P' });
     if ((Input.pressed('fire') || Input.down('fire')) && this.reload <= 0 && !stun) this.fire(g);

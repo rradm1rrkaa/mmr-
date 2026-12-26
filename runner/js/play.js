@@ -201,9 +201,13 @@ class Play {
     UI.box(ctx, 6, 64, 60 * fill, 2, empty ? 'P' : 'M');
     // коронный приём и шапка-оберег
     if (Save.data.board) { UI.frame(ctx, 5, 70, 46, 13, p.board ? 'D' : 'N', 'K'); Font.draw(ctx, 'G', 8, 73, { color: 'P' }); Sprites.draw(ctx, 'board_' + Save.data.board, 32, 82); if (p.boardCd > 0) { ctx.globalAlpha = 0.6; UI.box(ctx, 6, 71, 44 * p.boardCd / 20, 11, 'K'); ctx.globalAlpha = 1; } }
-    const ay = 37, w = Font.width(p.hero.ability) + 20, k = Math.max(0, Math.min(1, 1 - p.cd / ABILITY_CD)), on = Math.max(p.brat, p.flow, p.armor, p.rapid, p.rainbow, this.slowT) > 0;
+    const vest = p.heroId === 'vest';
+    const label = vest ? vestLabel(p.armor, p.cd) : p.hero.ability;
+    const ay = 37, w = Font.width(label) + 20;
+    const k = p.armor > 0 ? p.armor / VEST_ACTIVE : Math.max(0, 1 - p.cd / (vest ? VEST_RECHARGE : ABILITY_CD));
+    const on = Math.max(p.brat, p.flow, p.armor, p.rapid, p.rainbow, this.slowT) > 0;
     UI.frame(ctx, 5, ay, w, 13, k === 1 || on ? 'D' : 'N', 'K'); UI.box(ctx, 6, ay + 10, (w - 2) * k, 2, k === 1 ? 'P' : 'M');
-    Font.draw(ctx, 'E', 9, ay + 2, { color: 'P' }); Font.draw(ctx, p.hero.ability, 18, ay + 2, { color: k === 1 || on ? 'W' : 'G' });
+    Font.draw(ctx, 'E', 9, ay + 2, { color: 'P' }); Font.draw(ctx, label, 18, ay + 2, { color: k === 1 || on ? 'W' : 'G' });
     if (p.extra.guard) { ctx.globalAlpha = p.guardT > 0 ? 0.35 : 1; Sprites.draw(ctx, 'hat_santa', 5 + w + 12, ay + 12); ctx.globalAlpha = 1; }
     if (this.slowT > 0) { ctx.globalAlpha = 0.12; UI.box(ctx, 0, 0, VIEW_W, VIEW_H, 'M'); ctx.globalAlpha = 1; }
     // часы, дистанция и прогресс до ускорения

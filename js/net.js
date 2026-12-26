@@ -55,7 +55,11 @@ class NetWorld extends World {
     }
     if (m.h === 'shlepa') {
       for (const s of this.shots) if ((s.team === 'e' || (this.pvp && s.owner !== id)) && Math.hypot(s.x - m.x, s.y - m.y) < 120) s.dead = true;
-      pawStrike(this, m.x, m.y); this.ring(m.x, m.y - 10, 110, 'P'); this.sfx('slap'); if (near) this.player.hit(40, this, { x: m.x, push: 240, owner: id, team: 'p' }); } if (m.h === 'macan') { P.bubble = { s: 'БРАТ.', t: 1.6 }; this.sfx('brat'); } if (m.h === 'madk1d') P.bubble = { s: 'ФЛОУ!', t: 1 }; if (m.h === 'capy') P.bubble = { s: 'ЧИЛЛ.', t: 1.4 }; if (HEROES[m.h].skin) { P.bubble = { s: HEROES[m.h].ability + '!', t: 1.4 }; this.ring(m.x, m.y - 12, 60, 'C'); } }
+      pawStrike(this, m.x, m.y); this.ring(m.x, m.y - 10, 110, 'P'); this.sfx('slap'); if (near) this.player.hit(40, this, { x: m.x, push: 240, owner: id, team: 'p' }); } if (m.h === 'macan') { P.bubble = { s: 'БРАТ.', t: 1.6 }; this.sfx('brat'); } if (m.h === 'madk1d') P.bubble = { s: 'ФЛОУ!', t: 1 }; if (m.h === 'capy') {
+      P.bubble = { s: 'ЧИЛЛ.', t: 1.4 };
+      if (this.pvp && !this.player.gone && !(this.player.buffs.armor > 0)) this.player.buffs.chilled = 5;
+      if (this.host && !this.pvp) this.slowT = 5;
+    } if (HEROES[m.h].skin) { P.bubble = { s: HEROES[m.h].ability + '!', t: 1.4 }; this.ring(m.x, m.y - 12, 60, 'C'); } }
   mobs(list) { const seen = new Set(); for (const [id, k, x, y, hp, dir, mode, ice, big] of list) { seen.add(id); let e = this.ents.find(q => q.id === id && q.enemy); if (!e) { if (!KINDS[k]) continue; e = new Mob(KINDS[k], x, y); e.id = id; e.always = true; if (big) e.elite(); super.add(e); } Object.assign(e, { tx: x, ty: y, hp, dir, mode, ice: ice ? 1 : 0 }); } for (const e of this.ents) if (e.enemy && !seen.has(e.id)) { e.dead = true; this.puff(e.x, e.y - e.h / 2, 14); this.sfx('hit'); } }
   say(s) { this.feed.push({ s, t: 4.5 }); if (this.feed.length > 5) this.feed.shift(); }
   killed(id, by) { if (this.host) { if (this.pvp && this.state === 'play') { if (by !== undefined && by !== null && by !== id && this.score[by] !== undefined) this.score[by]++; if (this.score[by] >= GOAL) { this.state = 'end'; this.win = by; this.stateT = 0; } } this.sync(); } if (this.pvp && by === this.me && id !== this.me) this.say('+' + Meta.xp(25) + ' MMR'); this.say(by !== undefined && by !== null && by !== id ? `${this.name(by)} > ${this.name(id)}` : this.name(id) + ' УПАЛ'); }

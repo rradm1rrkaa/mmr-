@@ -1,6 +1,11 @@
 // Коронные приёмы героев
 const ABILITY_CD = 12;
 const ABILITIES = {
+  danila(p, g) {
+    for (const e of g.ents) if (e instanceof RunnerHelper) e.dead = true;
+    g.ents.push(new RunnerHelper(p));
+    g.sfx('magic');
+  },
   zaya(p, g) { g.text('ХРУСТЬ!', p.x, p.y - 40, 'O'); for (let i = -3; i <= 3; i++) g.ents.push(new Snowball(p.x + p.dir * 8, p.y - 9, p.dir, p.power, { sprite: 'shot_carrot', vy: i * 32 - 10, grav: 0, pierce: true })); g.sfx('throw'); },
   macan(p, g) { p.brat = 6; p.bubble = { s: 'БРАТ.', t: 1.6 }; g.sfx('brat'); g.dust(p.x, p.y - 14, 16, 'Y'); },
   madk1d(p, g) { p.flow = 4; p.bubble = { s: 'ФЛОУ!', t: 1 }; g.sfx('flow'); },
@@ -9,7 +14,7 @@ const ABILITIES = {
     pawStrike(g, p.x, p.y);
     for (const e of [...g.ents]) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 110) { if (e.foe) e.dead = true; else if (e.hit && e.breakable !== false) e.hit(6, g); }
   },
-  capy(p, g) { g.slowT = 5; p.bubble = { s: 'ЧИЛЛ.', t: 1.4 }; if (!g.endless) g.heal(1); g.sfx('chill'); },
+  capy(p, g) { g.slowT = 5; p.bubble = { s: 'ЧИЛЛ.', t: 1.4 }; if (p.hearts < p.maxHearts) g.heal(1); g.sfx('chill'); },
 };
 
 // Урон от волны проходит по каждому объекту один раз.
@@ -67,7 +72,7 @@ class RunnerRocket extends Ent {
 }
 
 Object.assign(ABILITIES, {
-  vest(p, g) { p.armor = 7; g.sfx('guard'); },
+  vest(p, g) { p.armor = VEST_ACTIVE; g.sfx('guard'); },
   hoodie(p, g) { g.ents.push(new SoundWave(p)); g.sfx('wave'); },
   blond(p, g) {
     p.snowballs = SNOWBALL_LIMIT;
@@ -91,3 +96,54 @@ Object.assign(ABILITIES, {
     g.sfx('rocket');
   },
 });
+
+class RunnerHelper extends Ent {
+  constructor(p) {
+    super(p.x - 22, p.y - 38, 12, 12);
+    this.life = 15;
+    this.shot = 0.2;
+    this.heal = 5;
+    this.hint = 0;
+  }
+  update(dt, g) {
+    if (this.dead) return;
+    this.life -= dt;
+    if (this.life < 1e-8) {
+      this.dead = true;
+      g.dust(this.x, this.y, 8, 'M');
+      return;
+    }
+    const p = g.player;
+    this.x = p.x - 20;
+    this.y = p.y - 40 + Math.sin(g.time * 4) * 3;
+    if ((this.heal -= dt) <= 0 && p.hearts < p.maxHearts) {
+      g.heal(1);
+      this.heal = 5;
+    }
+    let target = null, distance = 240;
+    for (const e of g.ents) {
+      if (e.dead || !e.hit || e.breakable === false || e.x <= p.x) continue;
+      if (e.x - p.x < distance) { target = e; distance = e.x - p.x; }
+    }
+    this.hint -= dt;
+    if (this.hint <= 0) {
+      const edge = g.level.solids.find(s => s.type === 'ground' && s.x <= p.x && s.x + s.w >= p.x);
+      const duck = g.ents.some(e => e.kind === 'icicles' && e.x > p.x && e.x - p.x < g.auto);
+      if (edge && edge.x + edge.w - p.x < g.auto || duck || target) {
+        this.message = duck ? 'ПРИСЯДЬ!' : edge && edge.x + edge.w - p.x < g.auto ? 'ПРЫГАЙ!' : 'ПРИКРОЮ!';
+        this.hint = 2;
+      }
+    }
+    if ((this.shot -= dt) > 0 || !target) return;
+    const angle = Math.atan2(target.y - target.h / 2 - this.y, target.x - this.x);
+    g.ents.push(new Snowball(this.x, this.y, 1, p.power, {
+      word: '01', color: 'M', grav: 0, speed: 360 * Math.cos(angle), vy: 360 * Math.sin(angle),
+    }));
+    this.shot = 0.45;
+    g.sfx('tick');
+  }
+  draw(ctx) { Sprites.draw(ctx, 'helper', this.x, this.y + 12); }
+  overlay(ctx) {
+    if (this.hint > 1) UI.bubble(ctx, this.message, this.x, this.y - 16, 'C');
+  }
+}
