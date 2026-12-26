@@ -51,6 +51,12 @@ class GoldenHeart extends Ent {
 
 // Короткий след хранится в мировых координатах, не зависит от скорости камеры.
 const trailColors = {
+  zaya: ['#ff9639', '#f8fff8'],
+  madk1d: ['#f44074', '#61efbf'],
+  capy: ['#cf8654', '#ffd18f'],
+  macan: ['#96a4e6', '#ffe174'],
+  shlepa: ['#f29045', '#fff3c0'],
+  punk: ['#ff3645', '#ff8566'],
   danila: ['#85dbff', '#fffafa'],
   vest: ['#fb5060', '#fff0d2'],
   hoodie: ['#bc89ff', '#ffddfc'],
