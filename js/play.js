@@ -1,4 +1,6 @@
 // Игровая сцена: сюжетная глава или бесконечный забег
+const HEART_INTERVAL = 1000;
+const HEART_OFFSET = VIEW_W - 28;
 class Play {
   constructor(opt) {
     this.opt = opt; this.endless = opt.mode === 'endless'; this.chapter = opt.chapter || 0;
@@ -6,7 +8,7 @@ class Play {
     this.parts = []; this.texts = []; this.time = 0; this.nearDoor = null; this.gifts = 0; this.cam = 0; this.shake = 0; this.auto = 0; this.kills = 0; this.slowT = 0; this.nextMob = 9;
     this.deathText = ''; this.banner = 3;
     this.streakStart = 0;
-    this.nextHeart = 620;
+    this.nextHeart = this.nextClearing = HEART_INTERVAL;
     this.trail = new RunnerTrail();
     this.build();
     this.safe = { x: this.player.x, y: this.player.y };
@@ -156,14 +158,18 @@ class Play {
       this.builder.speed = this.auto;
       while (this.builder.x < this.cam + 900) {
         const b = this.builder;
-        if (b.x >= this.nextHeart) {
-          b.go(45);
-          b.add(new GoldenHeart(b.x));
-          b.go(55);
-          this.nextHeart = b.x + 950;
+        // Резервируем ровный участок до генерации следующего препятствия.
+        const heartX = this.nextClearing * 10 + HEART_OFFSET;
+        if (b.x >= heartX - 450) {
+          b.go(heartX - b.x + 80);
+          this.nextClearing += HEART_INTERVAL;
         }
         b.chunk();
         b.go(this.auto * (0.35 + Math.random() * 0.4));
+      }
+      if (this.score >= this.nextHeart) {
+        this.ents.push(new GoldenHeart(this.nextHeart * 10 + HEART_OFFSET));
+        this.nextHeart += HEART_INTERVAL;
       }
       this.ents.push(...this.level.ents.splice(0));
       this.level.solids = this.level.solids.filter(s => s.x + s.w > this.cam - 200);
@@ -228,6 +234,14 @@ class Play {
     const p = this.player;
     UI.counter(ctx, 5, 5, this.gifts);
     for (let i = 0; i < p.maxHearts; i++) Sprites.draw(ctx, i < p.hearts ? 'icon_heart' : 'icon_heart_empty', 11 + i * 12, 33);
+    const empty = p.snowballs === 0;
+    const ammo = empty ? Math.ceil(p.reload) + ' С' : p.snowballs + '/' + SNOWBALL_LIMIT;
+    UI.frame(ctx, 5, 53, 62, 14, 'N', 'K');
+    Font.draw(ctx, 'F', 9, 56, { color: 'P' });
+    Sprites.draw(ctx, 'shot_snowball', 23, 63);
+    Font.draw(ctx, ammo, 31, 56, { color: empty ? 'P' : 'W' });
+    const fill = empty ? 1 - p.reload / SNOWBALL_COOLDOWN : p.snowballs / SNOWBALL_LIMIT;
+    UI.box(ctx, 6, 64, 60 * fill, 2, empty ? 'P' : 'M');
     // коронный приём и шапка-оберег
     const ay = 37, w = Font.width(p.hero.ability) + 20, k = Math.max(0, Math.min(1, 1 - p.cd / ABILITY_CD)), on = Math.max(p.brat, p.flow, p.hero === HEROES.fur ? this.slowT : 0) > 0;
     UI.frame(ctx, 5, ay, w, 13, k === 1 || on ? 'D' : 'N', 'K'); UI.box(ctx, 6, ay + 10, (w - 2) * k, 2, k === 1 ? 'P' : 'M');
