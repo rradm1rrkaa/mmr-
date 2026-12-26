@@ -21,7 +21,8 @@ class Player {
     this.crouching = this.ground && Input.down('down') && !stun;
     this.h = this.crouching ? 11 : 20;
     if (ax) this.dir = ax;
-    const target = ax * this.maxSpeed * (this.crouching ? 0.55 : 1);
+    let target = ax * this.maxSpeed * (this.crouching ? 0.55 : 1);
+    if (g.auto) { target = g.auto + ax * 45; this.dir = 1; }   // забег: мир гонит вперёд сам
     const acc = this.ground ? 900 : 620;
     if (!stun) this.vx += Math.max(-acc * dt, Math.min(acc * dt, target - this.vx));
 

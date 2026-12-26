@@ -181,3 +181,5 @@ const Background = {
     ctx.globalAlpha = 1;
   },
 };
+
+if (typeof module !== 'undefined') Object.assign(globalThis, { paintTree, paintHouse });

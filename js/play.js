@@ -1,42 +1,132 @@
-// Игровая сцена: мир, камера, частицы
+// Игровая сцена: сюжетная глава или бесконечный забег
 class Play {
-  constructor() {
-    this.player = new Player('zaya', null);
-    this.level = { len: 2000, solids: [{ type: 'ground', x: -200, y: GROUND, w: 2400, h: 80 }] };
-    this.cam = 0; this.parts = []; this.time = 0; this.hour = 6.4; this.nearDoor = null;
+  constructor(opt) {
+    this.opt = opt; this.endless = opt.mode === 'endless'; this.chapter = opt.chapter || 0;
+    this.player = new Player(Save.data.hero, Save.data.hat);
+    this.parts = []; this.texts = []; this.time = 0; this.nearDoor = null; this.score = 0; this.cam = 0; this.shake = 0; this.auto = 0;
+    this.deathText = ''; this.banner = 3;
+    this.build();
+    this.safe = { x: this.player.x, y: this.player.y };
   }
+  build() {
+    if (this.endless) {
+      this.builder = new Builder(Math.random, 1, 120); this.level = this.builder.level;
+      this.hour = 6.6; this.player.x = 90;
+    } else { this.level = buildChapter(this.chapter); this.hour = CHAPTERS[this.chapter].from; }
+    this.ents = this.level.ents.splice(0);
+  }
+  restart() { Game.go(new Play(this.opt)); }
+  get meters() { return Math.floor(this.player.x / 10); }
   sfx() {}
-  dust(x, y, n, c = 'W') {
-    for (let i = 0; i < n; i++) this.parts.push({ x, y, vx: (Math.random() - 0.5) * 70, vy: -Math.random() * 50, t: 0.35, c, g: 160 });
+  dust(x, y, n, c = 'W') { for (let i = 0; i < n; i++) this.parts.push({ x, y, vx: (Math.random() - 0.5) * (50 + n * 5), vy: -Math.random() * (40 + n * 4), t: 0.3 + Math.random() * 0.3, c, g: 220 }); }
+  text(s, x, y, color = 'P') { this.texts.push({ s, x, y, color, t: 0.9 }); }
+  addGift(n, x, y) {
+    this.score += n; Save.data.bank += n; Save.store();
+    this.sfx('gift'); this.text('+' + n, x, y - 6);
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; this.parts.push({ x, y, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, t: 0.3, c: i % 2 ? 'P' : 'W' }); }
+  }
+  hurt(src, type) {
+    const p = this.player;
+    if (p.inv > 0 || this.over) return;
+    this.shake = 0.25; this.sfx('hurt'); this.lastHurt = type + ' ' + ((src && src.kind) || '');
+    p.hearts = this.endless ? 0 : p.hearts - 1; p.inv = 1.5; p.hurtT = 0.3;
+    if (src) { p.vx = (p.x < src.x ? -1 : 1) * 150; p.vy = -170; p.bounced = true; }
+    this.dust(p.x, p.y - 10, 10, 'R');
+    if (p.hearts <= 0) this.lose(type);
+  }
+  lose(type) {
+    this.over = 0.7;
+    this.deathText = { obstacle: 'НЕ ВПИСАЛСЯ В ПОВОРОТ', pit: 'ВОДИЧКА БОДРИТ', mob: 'МОБЫ СЕГОДНЯ ЗЛЫЕ', boss: 'БОСС ОКАЗАЛСЯ ДУШНЕЕ' }[type] || 'БЫВАЕТ';
+    if (this.endless && this.meters > Save.data.best) { Save.data.best = this.meters; this.record = true; }
+    Save.store();
   }
   update(dt) {
-    this.time += dt;
-    this.hour += dt * 0.2;
-    this.player.update(dt, this);
-    this.player.x = Math.max(8, Math.min(this.level.len - 8, this.player.x));
+    const p = this.player;
+    if (this.over) { this.over -= dt; this.updateParts(dt); this.shake -= dt; if (this.over <= 0) { this.over = 1e-9; this.sfx('over'); Game.push(new GameOver(this)); } return; }
+    if (Input.pressed('pause') || (Input.click && Input.click.x > 362 && Input.click.y < 22)) return Game.push(new Pause(this));
+    this.time += dt; this.banner -= dt; this.shake -= dt;
+    this.advance(dt);
+    p.update(dt, this);
+    if (this.endless) p.x = Math.max(this.cam + 30, Math.min(this.cam + 230, p.x));
+    else p.x = Math.max(8, Math.min(this.level.len - 8, p.x));
+    for (const e of this.ents) if (e.x > this.cam - 120 && e.x < this.cam + VIEW_W + 120) e.update(dt, this);
+    this.ents = this.ents.filter(e => !e.dead && (!this.endless || e.x > this.cam - 100));
+    // провал в воду
+    if (p.ground && p.on && p.on.type === 'ground' && p.x > p.on.x + 14 && p.x < p.on.x + p.on.w - 14) this.safe = { x: p.x, y: p.y };
+    if (p.y > GROUND + 46) {
+      this.dust(p.x, GROUND + 14, 16, 'G'); p.inv = 0; this.hurt(null, 'pit');
+      if (!this.over) { p.x = this.safe.x; p.y = this.safe.y; p.vx = p.vy = 0; }
+    }
     this.updateParts(dt);
-    const want = this.player.x - VIEW_W * 0.38 + this.player.dir * 14;
-    this.cam += (want - this.cam) * Math.min(1, dt * 7);
+    if (this.endless) return;
+    const want = p.x - VIEW_W * 0.4 + p.dir * 18;
+    this.cam += (want - this.cam) * Math.min(1, dt * 6);
     this.cam = Math.max(0, Math.min(this.level.len - VIEW_W, this.cam));
+  }
+  // время суток и генерация мира
+  advance(dt) {
+    if (this.endless) {
+      this.auto = Math.min(235, 85 + this.player.speedStat * 1.5 + this.time * 1.5);
+      this.cam += this.auto * dt; this.hour += dt * 0.24;
+      this.builder.speed = this.auto;
+      while (this.builder.x < this.cam + 900) { this.builder.chunk(); this.builder.go(this.auto * (0.35 + Math.random() * 0.4)); }
+      this.ents.push(...this.level.ents.splice(0));
+      this.level.solids = this.level.solids.filter(s => s.x + s.w > this.cam - 200);
+    } else {
+      const c = CHAPTERS[this.chapter], k = Math.min(1, Math.max(this.time / 100, this.player.x / this.level.len));
+      this.hour = Math.max(this.hour, c.from + (c.to - c.from) * k);
+    }
   }
   updateParts(dt) {
     for (const p of this.parts) { p.t -= dt; p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     this.parts = this.parts.filter(p => p.t > 0);
+    for (const t of this.texts) { t.t -= dt; t.y -= 24 * dt; }
+    this.texts = this.texts.filter(t => t.t > 0);
   }
   draw(ctx) {
-    const cam = Math.round(this.cam);
-    Background.draw(ctx, cam, this.hour, this.time);
-    Background.water(ctx, this.time);
+    const sh = this.shake > 0 ? Math.round(Math.sin(this.shake * 90) * 3) : 0, cam = Math.round(this.cam);
+    ctx.save(); ctx.translate(0, sh);
+    this.drawBack(ctx, cam);
     ctx.save(); ctx.translate(-cam, 0);
-    Background.ground(ctx, cam, this.level.solids);
+    for (const s of this.level.solids) {
+      if (s.x > cam + VIEW_W || s.x + s.w < cam) continue;
+      if (s.type === 'platform') Sprites.draw(ctx, 'platform', s.x + 24, s.y + 10);
+      if (s.type === 'ice') Sprites.draw(ctx, 'obstacle_ice', s.x + 10, s.y + 20);
+    }
+    for (const e of this.ents) if (e.x > cam - 60 && e.x < cam + VIEW_W + 60) e.draw(ctx, this);
     this.player.draw(ctx);
     this.drawParts(ctx);
     ctx.restore();
-    Background.snow(ctx, 1 / 60, this.player.vx * 0.4);
-    Background.shade(ctx, cam, this.hour);
-    Background.lights(ctx, cam, this.hour);
+    this.drawFront(ctx, cam);
+    ctx.save(); ctx.translate(-cam, 0);
+    for (const e of this.ents) if (e.overlay && e.x > cam - 60 && e.x < cam + VIEW_W + 60) e.overlay(ctx, this);
+    for (const t of this.texts) Font.draw(ctx, t.s, t.x, t.y, { color: t.color, align: 'center', shadow: 'K' });
+    ctx.restore(); ctx.restore();
+    this.hud(ctx);
   }
-  drawParts(ctx) {
-    for (const p of this.parts) { ctx.fillStyle = PAL[p.c] || p.c; const s = p.s || 2; ctx.fillRect(Math.round(p.x), Math.round(p.y), s, s); }
+  drawBack(ctx, cam) {
+    Background.draw(ctx, cam, this.hour, this.time); Background.water(ctx, this.time);
+    ctx.save(); ctx.translate(-cam, 0); Background.ground(ctx, cam, this.level.solids); ctx.restore();
+  }
+  drawFront(ctx, cam) {
+    Background.snow(ctx, 1 / 60, this.player.vx * 0.4);
+    Background.shade(ctx, cam, this.hour); Background.lights(ctx, cam, this.hour);
+  }
+  drawParts(ctx) { for (const p of this.parts) { ctx.fillStyle = PAL[p.c] || p.c; const s = p.s || 2; ctx.fillRect(Math.round(p.x), Math.round(p.y), s, s); } }
+  hud(ctx) {
+    const p = this.player;
+    UI.counter(ctx, 5, 5, this.score);
+    if (!this.endless) for (let i = 0; i < p.maxHearts; i++) Sprites.draw(ctx, i < p.hearts ? 'icon_heart' : 'icon_heart_empty', 11 + i * 12, 33);
+    // часы и путь до двери
+    UI.frame(ctx, 151, 5, 82, 15, 'N', 'K');
+    Font.draw(ctx, DayCycle.clock(this.hour), 156, 9, { color: 'P' });
+    if (this.endless) Font.draw(ctx, this.meters + 'М', 229, 9, { align: 'right' });
+    else { UI.box(ctx, 190, 11, 38, 3, 'K'); UI.box(ctx, 190, 11, 38 * Math.min(1, p.x / this.level.len), 3, 'M'); UI.box(ctx, 189 + 38 * Math.min(1, p.x / this.level.len), 9, 2, 7, 'W'); }
+    UI.frame(ctx, 363, 5, 16, 15, 'N', 'K'); UI.box(ctx, 368, 9, 2, 7, 'W'); UI.box(ctx, 372, 9, 2, 7, 'W');
+    if (this.banner > 0) {
+      const y = 60 - Math.max(0, this.banner - 2.6) * 160, c = CHAPTERS[this.chapter];
+      Font.draw(ctx, this.endless ? 'БЕСКОНЕЧНЫЙ ЗАБЕГ' : c.title, 192, y, { align: 'center', color: 'P', shadow: 'K' });
+      Font.draw(ctx, this.endless ? 'БЕГИ!' : c.name, 192, y + 12, { scale: 2, align: 'center', shadow: 'K' });
+    }
   }
 }

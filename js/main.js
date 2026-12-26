@@ -27,7 +27,12 @@ const Game = {
     Input.init(this.canvas);
     this.fit();
     addEventListener('resize', () => this.fit());
-    this.go(new Play());
+    Save.load();
+    this.go(new Title());
+    // свернули вкладку: ставим на паузу
+    const away = () => { Input.clear(); if (this.top instanceof Play && !this.top.over) this.push(new Pause(this.top)); };
+    addEventListener('blur', away);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
     let last = performance.now(), acc = 0;
     const loop = now => {
       acc += Math.min(0.1, (now - last) / 1000); last = now;
