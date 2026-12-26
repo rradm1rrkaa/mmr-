@@ -29,13 +29,16 @@ const headAnchors = {
 };
 const poseOffsets = [[0,0], [0,0], [6,-2], [6,-4], [6,-2], [6,-4], [1,-12], [0,20]];
 
-function kioskSprite(id, frame, hat, zoom = 1) {
+function kioskSprite(id, frame, hat) {
   const festive = hat === 'santa';
   const row = id === 'rgb' ? (festive ? 13 : 5) + Math.floor(Game.t * 2) % 8 : HEROES[id].row;
-  const key = ['kiosk', row, frame, hat, zoom].join('_');
+  const key = ['kiosk', row, frame, hat].join('_');
   if (Sprites.cache[key]) return key;
   if (!kioskAtlas.naturalWidth) return 'icon_gift';
   const cv = document.createElement('canvas');
+  // Один кадр атласа имеет 128×192 пикселя. Не сводим лицо к сетке 32×36.
+  const zoom = 5;
+  cv.density = zoom;
   cv.width = 32 * zoom; cv.height = 36 * zoom;
   const ctx = cv.getContext('2d');
   ctx.scale(zoom, zoom);

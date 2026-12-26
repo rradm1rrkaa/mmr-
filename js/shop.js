@@ -44,7 +44,7 @@ class Shop {
     const hero = cur.type === 'hero' ? cur.id : d.hero, hat = cur.type === 'hat' ? cur.id : d.hat, h = HEROES[hero], q = hat ? HATS[hat] : {};
     UI.frame(ctx, 14, 34, 94, 100, 'S', 'K'); UI.box(ctx, 15, 112, 92, 21, 'W'); UI.box(ctx, 15, 118, 92, 2, 'I');
     const pose = 'run_' + (1 + Math.floor(this.t * 8) % 4);
-    Sprites.draw(ctx, kioskSprite(hero, pose, hat, 2), 60, 124);
+    Sprites.draw(ctx, kioskSprite(hero, pose, hat), 60, 124, { scale: 2 });
     Font.draw(ctx, h.name, 61, 40, { align: 'center', shadow: 'K' });
     // карточки
     this.menu.items.forEach((b, i) => {

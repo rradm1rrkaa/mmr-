@@ -40,9 +40,10 @@ class Dialogue {
     UI.panel(ctx, 12, y, 360, 62);
     let x = 24;
     if (c.sprite) {
-      const s = Sprites.get(c.sprite), boss = c.who !== 'hero', px = boss ? 318 : 18, k = boss ? 1 : 2;
+      const s = Sprites.get(c.sprite), boss = c.who !== 'hero', px = boss ? 318 : 18, k = boss ? 1 : 2 / (s.density || 1);
       UI.frame(ctx, px, y + 7, 48, 48, 'S', 'K');
       ctx.save(); ctx.beginPath(); ctx.rect(px + 1, y + 8, 46, 46); ctx.clip();
+      if (!boss) ctx.imageSmoothingEnabled = true;
       ctx.drawImage(s, px + 24 - s.width * k / 2, y + (boss ? 8 : -2), s.width * k, s.height * k); ctx.restore();
       x = boss ? 24 : 76;
     }

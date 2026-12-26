@@ -32,7 +32,7 @@ const Input = {
     addEventListener('keyup', e => (KEYMAP[e.code] || []).forEach(a => this.release(a, e.code)));
     const pos = e => {
       const r = canvas.getBoundingClientRect();
-      return { x: (e.clientX - r.left) * canvas.width / r.width, y: (e.clientY - r.top) * canvas.height / r.height };
+      return { x: (e.clientX - r.left) * VIEW_W / r.width, y: (e.clientY - r.top) * VIEW_H / r.height };
     };
     canvas.addEventListener('pointermove', e => { Object.assign(this.mouse, pos(e), { moved: true }); });
     canvas.addEventListener('pointerdown', e => {

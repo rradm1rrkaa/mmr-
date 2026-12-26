@@ -102,9 +102,11 @@ const Sprites = {
   // Опорная точка: середина нижнего края, поэтому при смене кадров ничего не прыгает
   draw(ctx, name, x, y, { flip = false, flash = false, scale = 1 } = {}) {
     const s = flash ? this.white(name) : this.get(name);
-    const w = s.width * scale, h = s.height * scale;
+    const density = s.density || 1;
+    const w = s.width * scale / density, h = s.height * scale / density;
     ctx.save();
     ctx.translate(Math.round(x), Math.round(y));
+    if (density > 1) ctx.imageSmoothingEnabled = true;
     if (flip) ctx.scale(-1, 1);
     ctx.drawImage(s, Math.round(-w / 2), -h, w, h);
     ctx.restore();

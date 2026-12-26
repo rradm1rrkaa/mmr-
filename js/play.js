@@ -183,6 +183,11 @@ class Play {
     ctx.save(); ctx.translate(0, sh);
     this.drawBack(ctx, cam);
     if (this.opt.room) this.drawWorld(ctx, cam); else Background.tinted(ctx, this.hour, c => this.drawWorld(c, cam));
+    // Выводим героя поверх низкоразрешённого слоя окружения.
+    ctx.save(); ctx.translate(-cam, 0);
+    this.player.draw(ctx);
+    this.drawParts(ctx);
+    ctx.restore();
     this.drawFront(ctx, cam);
     ctx.save(); ctx.translate(-cam, 0);
     for (const e of this.ents) if (e.overlay && e.x > cam - 60 && e.x < cam + VIEW_W + 60) e.overlay(ctx, this);
@@ -200,8 +205,6 @@ class Play {
     }
     for (const e of this.ents) if (e.x > cam - 60 && e.x < cam + VIEW_W + 60) e.draw(ctx, this);
     this.trail.draw(ctx, this.player.heroId);
-    this.player.draw(ctx);
-    this.drawParts(ctx);
     ctx.restore();
   }
   drawBack(ctx, cam) {

@@ -21,6 +21,12 @@ const Game = {
     const dpr = devicePixelRatio || 1;
     const k = Math.min(innerWidth * dpr / VIEW_W, innerHeight * dpr / VIEW_H);
     const s = (Math.floor(k) / k > 0.86 ? Math.floor(k) : k) / dpr;
+    // Мир остаётся в логических пикселях, а портреты получают разрешение экрана.
+    const density = Math.max(1, Math.min(6, Math.ceil(s * dpr)));
+    this.canvas.width = VIEW_W * density;
+    this.canvas.height = VIEW_H * density;
+    this.ctx.setTransform(density, 0, 0, density, 0, 0);
+    this.ctx.imageSmoothingEnabled = false;
     this.canvas.style.width = VIEW_W * s + 'px';
     this.canvas.style.height = VIEW_H * s + 'px';
   },
