@@ -1,10 +1,17 @@
+const HEART_INTERVAL = 1000;
+const HEART_OFFSET = VIEW_W - 28;
 // Бесконечный забег
 class Play {
   constructor() {
     this.endless = true;
     this.player = new Player(Save.data.hero, Save.data.hat);
-    this.parts = []; this.texts = []; this.time = 0; this.nearDoor = null; this.score = 0; this.cam = 0; this.shake = 0; this.auto = 0; this.kills = 0; this.slowT = 0; this.nextMob = 9;
+    this.parts = []; this.texts = []; this.time = 0; this.nearDoor = null; this.gifts = 0; this.cam = 0; this.shake = 0; this.auto = 0; this.kills = 0; this.slowT = 0; this.nextMob = 9;
     this.deathText = ''; this.banner = 3;
+    this.streakStart = 0;
+    this.nextHeart = this.nextClearing = HEART_INTERVAL;
+    this.trail = new RunnerTrail();
+    this.route = new WinterRoute();
+    this.auto = this.runSpeed;
     this.build();
     this.safe = { x: this.player.x, y: this.player.y };
   }
@@ -14,13 +21,34 @@ class Play {
     this.ents = this.level.ents.splice(0);
   }
   restart() { Game.go(new Play()); }
-  get meters() { return Math.floor(this.player.x / 10); }
+  get meters() { return Math.floor((this.endless ? this.cam : this.player.x) / 10); }
+  get score() { return this.endless ? this.meters : this.gifts; }
+  get combo() {
+    return this.endless ? Math.min(5, 1 + Math.floor((this.meters - this.streakStart) / 30)) : 1;
+  }
+  get speedLevel() { return Math.floor(this.score / 100); }
+  get runSpeed() {
+    const base = 85 + this.player.speedStat * 1.5;
+    // Каждая сотня ускоряет бег, но скорость остаётся ниже 235 пикселей/с.
+    const level = this.speedLevel;
+    return base + (235 - base) * level / (level + 11);
+  }
+  recoverFromPit() {
+    const p = this.player;
+    // Прежнее место уже может быть за экраном. Оставляем запас для разбега.
+    const target = this.cam + 90;
+    const ground = this.level.solids.find(s => s.type === 'ground' &&
+      s.x + s.w >= Math.max(target, s.x + 12) + 60);
+    Object.assign(p, { x: Math.max(target, ground.x + 12), y: ground.y,
+      on: ground, ground: true, vx: this.auto, vy: 0, bounced: false,
+      jumps: 0, buffer: 0, hurtT: 0, inv: 1.5 });
+  }
   sfx(name) { Game.sfx(name); }
   dust(x, y, n, c = 'W') { for (let i = 0; i < n; i++) this.parts.push({ x, y, vx: (Math.random() - 0.5) * (50 + n * 5), vy: -Math.random() * (40 + n * 4), t: 0.3 + Math.random() * 0.3, c, g: 220 }); }
   text(s, x, y, color = 'P') { this.texts.push({ s, x, y, color, t: 0.9 }); }
   addGift(n, x, y) {
-    n *= (this.player.extra.gifts || 1) * Meta.bonus();
-    this.score += n; Save.data.bank += n; Save.store();
+    n *= (this.player.extra.gifts || 1) * Meta.bonus() * this.combo;
+    this.gifts += n; Save.data.bank += n; Save.store();
     this.sfx('gift'); this.text('+' + n, x, y - 6);
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; this.parts.push({ x, y, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, t: 0.3, c: i % 2 ? 'P' : 'W' }); }
   }
@@ -42,7 +70,8 @@ class Play {
       return;
     }
     this.shake = 0.25; this.sfx('hurt'); this.lastHurt = type + ' ' + ((src && src.kind) || '');
-    p.hearts = this.endless ? 0 : p.hearts - 1; p.inv = 1.5; p.hurtT = 0.3;
+    this.streakStart = this.meters;
+    p.hearts--; p.inv = 1.5; p.hurtT = 0.3;
     if (src) { p.vx = (p.x < src.x ? -1 : 1) * 150; p.vy = -170; p.bounced = true; }
     this.dust(p.x, p.y - 10, 10, 'R');
     if (p.hearts <= 0) this.lose(type);
@@ -50,7 +79,7 @@ class Play {
   heal(n) { const p = this.player; p.hearts = Math.min(p.maxHearts, p.hearts + n); this.sfx('heal'); this.text('+♥', p.x, p.y - 30, 'R'); }
   lose(type) {
     this.over = 0.7;
-    this.sfx('lose'); this.gained = Meta.xp(this.meters / 6 + this.score);
+    this.sfx('lose'); this.gained = Meta.xp(this.meters / 6 + this.gifts);
     this.deathText = { obstacle: 'НЕ ВПИСАЛСЯ В ПОВОРОТ', pit: 'ВОДИЧКА БОДРИТ', mob: 'МОБЫ СЕГОДНЯ ЗЛЫЕ', boss: 'БОСС ОКАЗАЛСЯ ДУШНЕЕ' }[type] || 'БЫВАЕТ';
     if (this.endless && this.meters > Save.data.best) { Save.data.best = this.meters; this.record = true; }
     Save.store();
@@ -64,6 +93,7 @@ class Play {
     this.advance(dt);
     this.spawnMobs(dt);
     p.update(dt, this);
+    this.trail.update(p, dt);
     if (this.endless) p.x = Math.max(this.cam + 30, Math.min(this.cam + 230, p.x));
     else p.x = Math.max(8, Math.min(this.level.len - 8, p.x));
     for (const e of this.ents) if (e.x > this.cam - 120 && e.x < this.cam + VIEW_W + 120) e.update(this.slowT > 0 && (e.isMob) ? dt * 0.35 : dt, this);
@@ -72,8 +102,8 @@ class Play {
     // провал в воду
     if (p.ground && p.on && p.on.type === 'ground' && p.x > p.on.x + 14 && p.x < p.on.x + p.on.w - 14) this.safe = { x: p.x, y: p.y };
     if (p.y > GROUND + 46) {
-      this.dust(p.x, GROUND + 14, 16, 'G'); p.inv = 0; this.hurt(null, 'pit');
-      if (!this.over) { p.x = this.safe.x; p.y = this.safe.y; p.vx = p.vy = 0; }
+      this.dust(p.x, GROUND + 14, 16, 'G'); this.hurt(null, 'pit');
+      if (!this.over) this.recoverFromPit();
     }
     this.updateParts(dt);
     if (this.endless) return;
@@ -84,10 +114,30 @@ class Play {
   // время суток и генерация мира
   advance(dt) {
     if (this.endless) {
-      this.auto = Math.min(235, 85 + this.player.speedStat * 1.5 + this.time * 1.5);
+      const previousLevel = this.speedLevel;
       this.cam += this.auto * dt; this.hour += dt * 0.24;
+      this.route.update(this.cam / 10, dt);
+      this.auto = this.runSpeed;
+      if (previousLevel !== this.speedLevel) {
+        this.speedNotice = 1.2;
+        this.sfx('gift');
+      } else if (this.speedNotice > 0) this.speedNotice -= dt;
       this.builder.speed = this.auto;
-      while (this.builder.x < this.cam + 900) { this.builder.chunk(); this.builder.go(this.auto * (0.35 + Math.random() * 0.4)); }
+      while (this.builder.x < this.cam + 900) {
+        const b = this.builder;
+        // Резервируем ровный участок до генерации следующего препятствия.
+        const heartX = this.nextClearing * 10 + HEART_OFFSET;
+        if (b.x >= heartX - 450) {
+          b.go(heartX - b.x + 80);
+          this.nextClearing += HEART_INTERVAL;
+        }
+        b.chunk();
+        b.go(this.auto * (0.35 + Math.random() * 0.4));
+      }
+      if (this.score >= this.nextHeart) {
+        this.ents.push(new GoldenHeart(this.nextHeart * 10 + HEART_OFFSET));
+        this.nextHeart += HEART_INTERVAL;
+      }
       this.ents.push(...this.level.ents.splice(0));
       this.level.solids = this.level.solids.filter(s => s.x + s.w > this.cam - 200);
     }
@@ -119,22 +169,24 @@ class Play {
       if (s.type === 'ice') Sprites.draw(ctx, 'obstacle_ice', s.x + 10, s.y + 20);
     }
     for (const e of this.ents) if (e.x > cam - 60 && e.x < cam + VIEW_W + 60) e.draw(ctx, this);
+    this.trail.draw(ctx, this.player.heroId);
     this.player.draw(ctx);
     this.drawParts(ctx);
     ctx.restore();
   }
   drawBack(ctx, cam) {
-    Background.draw(ctx, cam, this.hour, this.time); Background.water(ctx, this.time);
+    Background.draw(ctx, cam, this.hour, this.time, this.route); Background.water(ctx, this.time);
     ctx.save(); ctx.translate(-cam, 0); Background.ground(ctx, cam, this.level.solids); ctx.restore();
-    Background.shade(ctx, cam, this.hour); Background.lights(ctx, cam, this.hour);
+    Background.shade(ctx, cam, this.hour); Background.lights(ctx, cam, this.hour, this.route);
+    this.route.weather(ctx, this.time);
   }
   drawFront(ctx, cam) {
-    Background.snow(ctx, 1 / 60, this.player.vx * 0.4);
+    Background.snow(ctx, 1 / 60, this.player.vx * 0.4 + this.route.storm * 130);
   }
   drawParts(ctx) { for (const p of this.parts) { ctx.fillStyle = PAL[p.c] || p.c; const s = p.s || 2; ctx.fillRect(Math.round(p.x), Math.round(p.y), s, s); } }
   hud(ctx) {
     const p = this.player;
-    UI.counter(ctx, 5, 5, this.score);
+    UI.counter(ctx, 5, 5, this.gifts);
     if (!this.endless) for (let i = 0; i < p.maxHearts; i++) Sprites.draw(ctx, i < p.hearts ? 'icon_heart' : 'icon_heart_empty', 11 + i * 12, 33);
     // коронный приём и шапка-оберег
     if (Save.data.board) { UI.frame(ctx, 5, 38, 46, 13, p.board ? 'D' : 'N', 'K'); Font.draw(ctx, 'G', 8, 41, { color: 'P' }); Sprites.draw(ctx, 'board_' + Save.data.board, 32, 50); if (p.boardCd > 0) { ctx.globalAlpha = 0.6; UI.box(ctx, 6, 39, 44 * p.boardCd / 20, 11, 'K'); ctx.globalAlpha = 1; } }

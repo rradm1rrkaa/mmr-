@@ -5,6 +5,9 @@ const Save = {
   load() {
     try { Object.assign(this.data, JSON.parse(localStorage.getItem(this.key) || '{}')); } catch { /* приватный режим: играем без сохранения */ }
     const d = this.data;
+    const migrate = id => id === 'teacher' ? 'danila' : id === 'rgb' ? 'chroma' : id;
+    d.heroes = [...new Set(Array.isArray(d.heroes) ? d.heroes.map(migrate) : [])];
+    d.hero = migrate(d.hero);
     for (const h of ['danila', 'zaya']) if (!d.heroes.includes(h)) d.heroes.push(h);
     if (!HEROES[d.hero] || !d.heroes.includes(d.hero)) d.hero = 'danila';
     if (d.hat && !HATS[d.hat]) d.hat = null;

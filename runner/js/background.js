@@ -1,6 +1,7 @@
 // Слои окружения: 01_sky, 02_mountains, 03_forest, 04_snow, 05_ground.
 // Каждый слой бесшовный: сетка с wrap рисует через край и стыкуется сама с собой.
 const BG_W = 512;
+const SNOW_Y = 157;
 
 function paintPeak(g, cx, base, h, r) {
   let ragL = 0, ragR = 0;
@@ -115,7 +116,7 @@ const Background = {
     let x = -(((Math.round(off)) % BG_W) + BG_W) % BG_W;
     for (; x < VIEW_W; x += BG_W) ctx.drawImage(s, x, y);
   },
-  draw(ctx, cam, hour, t) {
+  draw(ctx, cam, hour, t, route) {
     const sky = DayCycle.at(hour);
     sky.bands.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 19, VIEW_W, 20); });
     if (sky.stars > 0) {
@@ -132,8 +133,9 @@ const Background = {
       ctx.globalAlpha = 0.75; Sprites.draw(ctx, 'cloud', x, 34 + (i * 37) % 56); ctx.globalAlpha = 1;
     }
     this.tile(ctx, '02_mountains', cam * 0.12, 52);
-    this.tile(ctx, '03_forest', cam * 0.35, 68);
-    this.tile(ctx, '04_snow', cam * 0.65, 152);
+    if (route) route.draw(ctx, cam);
+    else this.tile(ctx, '03_forest', cam * 0.35, 68);
+    this.tile(ctx, '04_snow', cam * 0.65, SNOW_Y);
   },
   ground(ctx, cam, solids) {
     const tex = Sprites.get('05_ground');
@@ -174,10 +176,26 @@ const Background = {
     b.globalCompositeOperation = 'destination-in'; b.drawImage(a.canvas, 0, 0, VIEW_W, VIEW_H);
     ctx.drawImage(b.canvas, 0, 0, VIEW_W, VIEW_H);
   },
-  lights(ctx, cam, hour) {
+  lights(ctx, cam, hour, route) {
     this.orbs(ctx, hour, y => Math.max(0, Math.min(1, (96 - y) / 14)));   // пока светило выше гор
-    const n = DayCycle.at(hour).stars;
-    if (n > 0) { ctx.globalAlpha = n; this.tile(ctx, '03_forest_lights', cam * 0.35, 68); ctx.globalAlpha = 1; }
+    const n = DayCycle.at(hour).stars * (route ? route.villageLight : 1);
+    if (n <= 0) return;
+    // Сугробы движутся быстрее домов. Вырезаем их силуэт только из подсветки.
+    if (!this.windowLayer) {
+      const canvas = document.createElement('canvas');
+      canvas.width = VIEW_W; canvas.height = VIEW_H;
+      this.windowLayer = canvas.getContext('2d');
+    }
+    const layer = this.windowLayer;
+    layer.clearRect(0, 0, VIEW_W, VIEW_H);
+    this.tile(layer, '03_forest_lights', cam * 0.35, 68);
+    layer.globalCompositeOperation = 'destination-out';
+    this.tile(layer, '04_snow', cam * 0.65, SNOW_Y);
+    layer.globalCompositeOperation = 'source-over';
+    ctx.save();
+    ctx.globalAlpha = n;
+    ctx.drawImage(layer.canvas, 0, 0);
+    ctx.restore();
   },
   snow(ctx, dt, wind) {
     ctx.fillStyle = PAL.W;

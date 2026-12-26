@@ -1,3 +1,4 @@
+const SNOWBALL_LIMIT = 10, SNOWBALL_COOLDOWN = 5;
 // Физика и управление героем
 const VIEW_W = 384, VIEW_H = 216, GROUND = 178;
 const GRAVITY = 900, JUMP_V = 292;
@@ -7,7 +8,7 @@ class Player {
     this.heroId = heroId; this.hero = HEROES[heroId]; this.hat = hat;
     this.x = 60; this.y = GROUND; this.vx = 0; this.vy = 0; this.w = 10; this.h = 20;
     this.dir = 1; this.ground = true; this.coyote = 0; this.buffer = 0; this.anim = 0;
-    this.crouching = false; this.inv = 0; this.hurtT = 0; this.jumps = 0; this.reload = 0;
+    this.crouching = false; this.inv = 0; this.hurtT = 0; this.jumps = 0; this.reload = 0; this.snowballs = SNOWBALL_LIMIT;
     this.cd = 0; this.brat = 0; this.flow = 0; this.guardT = 0; this.bubble = null;
     this.bonus = 0;
     this.hearts = this.maxHearts; this.board = null; this.boardCd = 0; this.shoes = SHOES[Save.data.shoes] || {};
@@ -15,7 +16,7 @@ class Player {
   get extra() { return nyOn(this.heroId) ? HATS.santa : (this.hat && HATS[this.hat]) || {}; }
   get speedStat() { return this.hero.speed + (this.extra.speed || 0); }
   get power() { return (this.hero.power + (this.extra.power || 0)) * (this.brat > 0 ? 3 : 1); }
-  get maxHearts() { return this.hero.hearts + (this.extra.hearts || 0) + (this.bonus || 0); }
+  get maxHearts() { return 3; }
   // переодевание в ларьке посреди уровня
   wear(heroId, hat) {
     const lost = this.maxHearts - this.hearts;
@@ -50,7 +51,12 @@ class Player {
     if (this.vy >= 0) this.bounced = false;
     this.vy = Math.min(this.vy + GRAVITY * dt, 420);
 
-    this.reload -= dt; this.cd -= dt; this.guardT -= dt; this.brat -= dt; this.flow -= dt;
+    this.reload = Math.max(0, this.reload - dt);
+    if (this.reload < 1e-8) {
+      this.reload = 0;
+      if (!this.snowballs) this.snowballs = SNOWBALL_LIMIT;
+    }
+     this.cd -= dt; this.guardT -= dt; this.brat -= dt; this.flow -= dt;
     if (this.bubble && (this.bubble.t -= dt) <= 0) this.bubble = null;
     this.boardCd -= dt; if (this.board && (this.board.t -= dt) <= 0) { this.board = null; this.boardCd = 20; }
     if (Input.pressed('board')) { const b = BOARDS[Save.data.board]; if (b && !this.board && this.boardCd <= 0) { this.board = { t: b.time * Meta.bonus(), id: Save.data.board }; g.sfx('slide'); } else g.sfx('no'); }
@@ -70,7 +76,8 @@ class Player {
     g.dust(this.x, this.y, 4); g.sfx('jump');
   }
   fire(g) {
-    this.reload = 0.3; g.sfx('throw');
+    if (this.reload > 0 || !this.snowballs) return;
+    this.reload = --this.snowballs ? 0.3 : SNOWBALL_COOLDOWN; g.sfx('throw');
     g.ents.push(new Snowball(this.x + this.dir * 9, this.y - (this.crouching ? 3 : 9), this.dir, this.power, this.brat > 0 ? { word: 'БРАТ', pierce: true, life: 1.1 } : {}));
   }
   frame() {
