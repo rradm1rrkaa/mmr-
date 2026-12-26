@@ -9,12 +9,13 @@ class Player {
     this.dir = 1; this.ground = true; this.coyote = 0; this.buffer = 0; this.anim = 0;
     this.crouching = false; this.inv = 0; this.hurtT = 0; this.jumps = 0; this.reload = 0;
     this.cd = 0; this.brat = 0; this.flow = 0; this.guardT = 0; this.bubble = null;
+    this.bonus = 0;
     this.hearts = this.maxHearts;
   }
   get extra() { return (this.hat && HATS[this.hat]) || {}; }
   get speedStat() { return this.hero.speed + (this.extra.speed || 0); }
   get power() { return (this.hero.power + (this.extra.power || 0)) * (this.brat > 0 ? 3 : 1); }
-  get maxHearts() { return this.hero.hearts + (this.extra.hearts || 0); }
+  get maxHearts() { return this.hero.hearts + (this.extra.hearts || 0) + (this.bonus || 0); }
   // переодевание в ларьке посреди уровня
   wear(heroId, hat) {
     const lost = this.maxHearts - this.hearts;

@@ -1,6 +1,6 @@
 // Боссы. Поведение каждого записано сценарием-генератором: yield N значит «подождать N секунд».
 const BOSSES = [
-  { id: 'dushnila', name: 'СНЕГОВИК-ДУШНИЛА', w: 30, h: 48, hp: 32, script: 'dushnila', banner: 'V' },
+  { id: 'dushnila', name: 'СНЕГОВИК-ДУШНИЛА', w: 30, h: 48, hp: 28, script: 'dushnila', banner: 'V' },
   { id: 'troll', name: 'ТРОЛЛЬ ИЗ КОММЕНТОВ', w: 36, h: 46, hp: 54, script: 'troll', banner: 'T' },
   { id: 'ded', name: 'ДЕД ОТМОРОЗ', w: 30, h: 58, hp: 64, script: 'ded', banner: 'S' },
 ];
@@ -77,13 +77,14 @@ class Boss extends Ent {
 
   // 1. Прыгает, кидается снегом и давит фактами
   *dushnila(g) {
-    const facts = ['КСТАТИ', 'ВООБЩЕ-ТО', 'ПРУФЫ?', 'ФАКТ', 'НЕ ТОРТ'];
+    // нижние слова короткие, чтобы их можно было перепрыгнуть; под верхними приседают
+    const facts = { low: ['ФАКТ', 'ГОСТ', 'ЛОЛ'], high: ['ВООБЩЕ-ТО', 'КСТАТИ', 'ПРУФЫ?', 'НЕ ТОРТ'] };
     for (;;) {
       for (let i = 0; i < (this.rage ? 4 : 3); i++) { this.aim(g); this.landed = false; this.vy = -290; this.ground = false; this.vx = Math.max(-120, Math.min(120, (g.player.x - this.x) / 0.64)); while (!this.landed) yield 0; yield 0.3; }
       yield* this.tired(1.2, 'УФ, ДУШНО...');
       this.aim(g); this.say('НУ ВООБЩЕ-ТО...'); yield 0.6;
       for (let i = 0; i < (this.rage ? 5 : 3); i++) {
-        this.aim(g); this.pose = 'attack'; g.sfx('throw'); const w = facts[Math.floor(Math.random() * facts.length)], low = i % 2 === 0;
+        this.aim(g); this.pose = 'attack'; g.sfx('throw'); const low = i % 2 === 0, list = low ? facts.low : facts.high, w = list[Math.floor(Math.random() * list.length)];
         g.ents.push(new Foe(this.x + this.dir * 24, low ? GROUND - 1 : GROUND - 15, { word: w, w: Font.width(w), h: 8, vx: this.dir * 125 })); yield 0.35; this.pose = 'idle'; yield 0.55;
       }
       yield 0.4; this.say('ЛОВИ АРГУМЕНТ!');
@@ -155,7 +156,7 @@ class Door extends Ent {
   draw(ctx) { Sprites.draw(ctx, 'dungeon_door', this.x, this.y + 1); }
   overlay(ctx) {
     for (const s of [-34, 34]) torch(ctx, this.x + s, this.y - 34, this.t + s);
-    if (this.near) UI.bubble(ctx, 'W ИЛИ ВВЕРХ: ВОЙТИ', this.x, this.y - 74); else Font.draw(ctx, 'ТЕМНИЦА', this.x, this.y - 82, { align: 'center', color: 'P', shadow: 'K' });
+    if (this.near) UI.bubble(ctx, Touch.el ? 'ЖМИ «ВХОД»' : 'W ИЛИ ВВЕРХ: ВОЙТИ', this.x, this.y - 74); else Font.draw(ctx, 'ТЕМНИЦА', this.x, this.y - 82, { align: 'center', color: 'P', shadow: 'K' });
   }
 }
 function torch(ctx, x, y, t) {

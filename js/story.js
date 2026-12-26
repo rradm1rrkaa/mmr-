@@ -70,11 +70,11 @@ class Ending {
   }
   draw(ctx) {
     Background.draw(ctx, 40, 3, this.t); Background.ground(ctx, 0, [{ type: 'ground', x: 0, w: VIEW_W }]);
+    Background.shade(ctx, 40, 3); Background.lights(ctx, 40, 3);
     Sprites.draw(ctx, 'big_tree', 192, GROUND + 3);
     const hop = i => Math.abs(Math.sin(this.t * 4 + i)) * 7;
     ['dushnila', 'troll', 'ded'].forEach((b, i) => Sprites.draw(ctx, `boss_${b}_idle_${1 + Math.floor(this.t * 2 + i) % 2}`, [290, 346, 96][i], GROUND + 3 - (i < 2 ? hop(i) / 2 : 0), { flip: i === 2 }));
     Sprites.draw(ctx, heroSprite(Save.data.hero, hop(3) > 2 ? 'jump' : 'idle_1', Save.data.hat), 144, GROUND + 3 - hop(3));
-    Background.shade(ctx, 40, 3); Background.lights(ctx, 40, 3);
     for (let i = 0; i < 26; i++) if (Math.floor(this.t * 3 + i) % 3) UI.box(ctx, 192 + Math.sin(i * 2.4) * (4 + i * 1.05), 84 + i * 3.2, 2, 2, ['R', 'P', 'C', 'O'][i % 4]);
     for (const p of this.parts) { ctx.globalAlpha = Math.min(1, p.t * 1.6); UI.box(ctx, p.x, p.y, 2, 2, p.c); } ctx.globalAlpha = 1;
     Background.snow(ctx, 1 / 60, 0);

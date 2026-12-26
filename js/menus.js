@@ -18,9 +18,9 @@ class Title {
     const cam = Math.round(this.t * 28), hour = 21 + this.t * 0.35;
     Background.draw(ctx, cam, hour, this.t);
     Background.ground(ctx, 0, [{ type: 'ground', x: 0, w: VIEW_W }]);
+    Background.shade(ctx, cam, hour); Background.lights(ctx, cam, hour);
     Sprites.draw(ctx, heroSprite(Save.data.hero, 'run_' + (1 + Math.floor(this.t * 9) % 4), Save.data.hat), 60, GROUND + 2);
     Background.snow(ctx, 1 / 60, 30);
-    Background.shade(ctx, cam, hour); Background.lights(ctx, cam, hour);
     UI.panel(ctx, 112, 18, 160, 78);
     Font.draw(ctx, 'WINTER', 192, 32, { scale: 2, align: 'center', shadow: 'K' });
     Font.draw(ctx, 'RUN', 192, 50, { scale: 3, align: 'center', color: 'M', shadow: 'D' });

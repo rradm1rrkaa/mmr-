@@ -14,11 +14,13 @@ class Play {
       this.hour = 6.6; this.player.x = 90;
     } else if (this.opt.room) {
       this.level = buildRoom(this.chapter); this.hour = CHAPTERS[this.chapter].to; this.boss = this.level.ents[0]; this.player.x = 50; this.banner = 0;
+      // второе дыхание: после поражений у босса добавляем до двух сердец
+      this.player.bonus = Math.min(2, this.opt.tries || 0); this.player.hearts = this.player.maxHearts;
       Save.data.chapter = this.chapter; Save.data.boss = true; Save.store();
     } else { this.level = buildChapter(this.chapter); this.hour = CHAPTERS[this.chapter].from; }
     this.ents = this.level.ents.splice(0);
   }
-  restart() { Game.go(new Play({ ...this.opt, intro: false, retry: true })); }
+  restart() { Game.go(new Play({ ...this.opt, intro: false, retry: true, tries: (this.opt.tries || 0) + (this.over ? 1 : 0) })); }
   // диалог показываем поверх уже нарисованного мира
   begin() {
     if (this.opt.intro) Game.push(new Dialogue(STORY.intro));
@@ -131,6 +133,16 @@ class Play {
     const sh = this.shake > 0 ? Math.round(Math.sin(this.shake * 90) * 3) : 0, cam = Math.round(this.cam);
     ctx.save(); ctx.translate(0, sh);
     this.drawBack(ctx, cam);
+    if (this.opt.room) this.drawWorld(ctx, cam); else Background.tinted(ctx, this.hour, c => this.drawWorld(c, cam));
+    this.drawFront(ctx, cam);
+    ctx.save(); ctx.translate(-cam, 0);
+    for (const e of this.ents) if (e.overlay && e.x > cam - 60 && e.x < cam + VIEW_W + 60) e.overlay(ctx, this);
+    if (this.player.bubble) UI.bubble(ctx, this.player.bubble.s, this.player.x, this.player.y - 42, 'P');
+    for (const t of this.texts) Font.draw(ctx, t.s, t.x, t.y, { color: t.color, align: 'center', shadow: 'K' });
+    ctx.restore(); ctx.restore();
+    this.hud(ctx);
+  }
+  drawWorld(ctx, cam) {
     ctx.save(); ctx.translate(-cam, 0);
     for (const s of this.level.solids) {
       if (s.x > cam + VIEW_W || s.x + s.w < cam) continue;
@@ -141,13 +153,6 @@ class Play {
     this.player.draw(ctx);
     this.drawParts(ctx);
     ctx.restore();
-    this.drawFront(ctx, cam);
-    ctx.save(); ctx.translate(-cam, 0);
-    for (const e of this.ents) if (e.overlay && e.x > cam - 60 && e.x < cam + VIEW_W + 60) e.overlay(ctx, this);
-    if (this.player.bubble) UI.bubble(ctx, this.player.bubble.s, this.player.x, this.player.y - 42, 'P');
-    for (const t of this.texts) Font.draw(ctx, t.s, t.x, t.y, { color: t.color, align: 'center', shadow: 'K' });
-    ctx.restore(); ctx.restore();
-    this.hud(ctx);
   }
   drawBack(ctx, cam) {
     if (this.opt.room) {
@@ -158,11 +163,11 @@ class Play {
     }
     Background.draw(ctx, cam, this.hour, this.time); Background.water(ctx, this.time);
     ctx.save(); ctx.translate(-cam, 0); Background.ground(ctx, cam, this.level.solids); ctx.restore();
+    Background.shade(ctx, cam, this.hour); Background.lights(ctx, cam, this.hour);
   }
   drawFront(ctx, cam) {
     if (this.opt.room) { for (const x of [74, 164, 220, 310]) torch(ctx, x, 98, this.time + x); return; }
     Background.snow(ctx, 1 / 60, this.player.vx * 0.4);
-    Background.shade(ctx, cam, this.hour); Background.lights(ctx, cam, this.hour);
   }
   drawParts(ctx) { for (const p of this.parts) { ctx.fillStyle = PAL[p.c] || p.c; const s = p.s || 2; ctx.fillRect(Math.round(p.x), Math.round(p.y), s, s); } }
   hud(ctx) {

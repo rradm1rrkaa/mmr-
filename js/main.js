@@ -17,10 +17,10 @@ const Game = {
   },
   draw() { for (const s of this.scenes) s.draw(this.ctx); },
   fit() {
-    // целый множитель в физических пикселях, чтобы пиксели были ровными
+    // целый множитель держит пиксели ровными, но если он съедает много экрана, растягиваем до края
     const dpr = devicePixelRatio || 1;
     const k = Math.min(innerWidth * dpr / VIEW_W, innerHeight * dpr / VIEW_H);
-    const s = (k >= 1 ? Math.floor(k) : k) / dpr;
+    const s = (Math.floor(k) / k > 0.86 ? Math.floor(k) : k) / dpr;
     this.canvas.style.width = VIEW_W * s + 'px';
     this.canvas.style.height = VIEW_H * s + 'px';
   },

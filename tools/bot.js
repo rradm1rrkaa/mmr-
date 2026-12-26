@@ -48,10 +48,26 @@ Bot.fight = function (sec) {
     this.hold('right', mv > 0); this.hold('left', mv < 0);
     if (((foe && !high) || warn || (far < 50 && p.ground)) && (p.ground || (p.vy > 0 && p.jumps < 1))) { this.hold('jump', false); this.hold('jump', true); this.t = 0.4; }
     this.t -= 1 / 60; if (this.t <= 0) this.hold('jump', false);
-    this.hold('fire', true); Game.step();
+    this.hold('fire', true); this.hold('ability', p.cd <= 0 && far < 150 && i % 2 === 0); Game.step();
     if (p.hearts < h) { hits += h - p.hearts; by[g0.lastHurt + (b.pose)] = (by[g0.lastHurt + (b.pose)] || 0) + 1; }
     h = p.hearts;
   }
-  ['right', 'left', 'jump', 'down', 'fire'].forEach(a => this.hold(a, false));
+  ['right', 'left', 'jump', 'down', 'fire', 'ability'].forEach(a => this.hold(a, false));
   return { time: Math.round(i / 6) / 10, hits, hp: g0.boss.hp, by };
+};
+// Вся история от меню до финала
+Bot.story = function (limit = 60) {
+  const out = [], tap = a => { Input.press(a, 'bot'); Game.step(); Input.release(a, 'bot'); Game.step(); };
+  Game.go(new Title()); tap('ok');
+  for (let n = 0, deaths = 0; n < 900 && deaths < limit && !(Game.top instanceof Ending); n++) {
+    const g = Game.top;
+    if (g instanceof Dialogue) tap('ok');
+    else if (g instanceof GameOver) { deaths++; out.push('поражение'); for (let i = 0; i < 40; i++) Game.step(); tap('restart'); }
+    else if (!(g instanceof Play)) { out.push('? ' + g.constructor.name); break; }
+    else if (!g.started) Game.step();
+    else if (g.boss) { const f = Bot.fight(60); if (f.time) out.push(`босс ${g.chapter + 1}: ${f.time} с, пропущено ${f.hits}, осталось ${f.hp}`); for (let i = 0; i < 300 && Game.top === g; i++) Game.step(); }
+    else { const d = g.ents.find(e => e instanceof Door); const r = Bot.run(120, q => Math.abs(q.player.x - d.x) < 8 && q.player.ground); out.push(`глава ${g.chapter + 1}: ${DayCycle.clock(g.hour)}, подарков ${g.score}, пропущено ${r.log.length}`); if (Game.top === g) tap('up'); }
+  }
+  out.push(Game.top.constructor.name + ', в копилке ' + Save.data.bank);
+  return out;
 };

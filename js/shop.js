@@ -3,7 +3,7 @@ class Kiosk extends Ent {
   constructor(x) { super(x, GROUND, 50, 46); }
   update(dt, g) { this.t += dt; this.near = overlap(this.box(), g.player.box()) && g.player.ground; if (this.near) { g.nearDoor = this; if (Input.pressed('up') || (Input.click && Math.abs(Input.click.x + g.cam - this.x) < 34 && Input.click.y > 110)) { g.sfx('door'); Game.push(new Shop(g)); } } }
   draw(ctx) { Sprites.draw(ctx, 'kiosk', this.x, this.y + 1); }
-  overlay(ctx) { if (this.near) UI.bubble(ctx, 'W ИЛИ ВВЕРХ: ЛАРЁК', this.x, this.y - 66); else Font.draw(ctx, 'ЛАРЁК', this.x, this.y - 74, { align: 'center', color: 'P', shadow: 'K' }); }
+  overlay(ctx) { if (this.near) UI.bubble(ctx, Touch.el ? 'ЖМИ «ВХОД»' : 'W ИЛИ ВВЕРХ: ЛАРЁК', this.x, this.y - 66); else Font.draw(ctx, 'ЛАРЁК', this.x, this.y - 74, { align: 'center', color: 'P', shadow: 'K' }); }
 }
 class Shop {
   constructor(play) {
