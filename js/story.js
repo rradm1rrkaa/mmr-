@@ -1,5 +1,5 @@
 // Состояние истории, диалоги с ветками, задания
-const fresh = () => ({ v: 2, map: 'home', spawn: 'bed', flags: {}, seen: {}, items: {}, mem: [], hour: 6.6, loops: 0, caught: 0, traps: [], taken: {}, ends: [], st: { hp: 0, slots: [null, null], cur: 0, bag: { tangerine: 1 }, item: 'tangerine' } });
+const fresh = () => ({ v: 2, map: 'home', spawn: 'bed', flags: {}, seen: {}, items: {}, mem: [], hour: 6.6, loops: 0, caught: 0, traps: [], taken: {}, ends: [], st: { hp: 0, slots: [null, null], cur: 0, bag: { tangerine: 1 }, item: 'tangerine', snow: 15, java: 24 } });
 const Story = {
   key: 'winter-run-story', s: fresh(), has: false,
   load() { try { const d = JSON.parse(localStorage.getItem(this.key)); if (d && d.v === 2) { this.s = Object.assign(fresh(), d); this.has = true; } } catch { /* хранилище недоступно */ } },
@@ -48,27 +48,35 @@ class StoryWorld extends World {
     UI.frame(ctx, 196, 5, 88, 15, 'N', 'K'); Font.draw(ctx, DayCycle.clock(this.hour), 202, 9, { color: 'P' }); for (let i = 0; i < 3; i++) { ctx.globalAlpha = Story.gears > i ? 1 : 0.25; Sprites.draw(ctx, 'item_gear', 246 + i * 14, 21); } ctx.globalAlpha = 1;
     if (!this.boss) Font.draw(ctx, Story.goal(), 240, 25, { align: 'center', color: 'L', shadow: 'K' });
   }
-  memory(id) { if (Story.s.mem.includes(id)) return; Story.s.mem.push(id); this.sfx('secret'); Game.push(new Dialogue((function* () { yield [null, `Воспоминание ${Story.s.mem.length} из 5. ${MEMORIES[id][0]}.`]; yield [null, MEMORIES[id][1]]; if (Story.s.mem.length === 5) yield ['hero', 'Я всё вспомнил. Её нельзя забывать. Вот в чём дело!']; })(), this)); Story.save(this); }
-  item(id, name) { Story.s.items[id] = 1; this.sfx('secret'); this.toast('Получено: ' + name, 'Подробнее в журнале (Tab)', 'item_' + id); Story.save(this); }
+  memory(id) { if (Story.s.mem.includes(id)) return; Story.s.mem.push(id); Meta.xp(60); this.sfx('secret'); Game.push(new Dialogue((function* () { yield [null, `Воспоминание ${Story.s.mem.length} из 5. ${MEMORIES[id][0]}.`]; yield [null, MEMORIES[id][1]]; if (Story.s.mem.length === 5) yield ['hero', 'Я всё вспомнил. Её нельзя забывать. Вот в чём дело!']; })(), this)); Story.save(this); }
+  item(id, name) { Story.s.items[id] = 1; Meta.xp(50); this.sfx('secret'); this.toast('Получено: ' + name, 'Подробнее в журнале (Tab)', 'item_' + id); Story.save(this); }
 }
 
 // ---- диалоги: генератор выдаёт [кто, текст] или { ask: [...] } и получает номер ответа
 class Dialogue {
-  constructor(gen, w, done) { this.gen = gen; this.w = w; this.done = done; this.t = 0; this.next(); }
-  next(v) { const r = this.gen.next(v); if (r.done) { this.over = true; return; } this.cur = r.value; this.n = 0; this.menu = null; if (!Array.isArray(this.cur)) { const a = this.cur.ask; this.n = 1e9; this.menu = new Menu(a.map((label, i) => ({ label, x: 240 - 150, y: 184 - a.length * 19 + i * 19, w: 300, h: 15, kind: i ? 'alt' : '', act: () => { this.pickd = i; } }))); } }
+  constructor(gen, w, done, who) { this.gen = gen; this.w = w; this.done = done; this.t = 0; this.last = who ? [who, ''] : null; this.next(); }
+  next(v) { const r = this.gen.next(v); if (r.done) { this.over = true; return; } this.cur = r.value; this.n = 0; this.menu = null; if (Array.isArray(this.cur) && this.cur[0] && this.cur[0] !== 'hero') this.last = this.cur; if (!Array.isArray(this.cur)) { const a = this.cur.ask; this.n = 1e9; this.menu = new Menu(a.map((label, i) => ({ label, x: this.last ? 158 : 90, y: 226 - a.length * 19 + i * 19, w: 300, h: 15, kind: i ? 'alt' : '', act: () => { this.pickd = i; } }))); } }
   update(dt) {
     this.t += dt; if (this.over) { Game.pop(); if (this.done) this.done(); return; }
     if (this.menu) { this.menu.update(); if (this.pickd !== undefined) { const i = this.pickd; this.pickd = undefined; this.next(i); } return; }
     const full = this.cur[1].length; if (this.n < full) { const a = Math.floor(this.n); this.n = Math.min(full, this.n + dt * 48); if (Math.floor(this.n) > a && Math.floor(this.n) % 3 === 0) Game.sfx('talk'); }
     if (Input.pressed('ok') || Input.pressed('use') || Input.click) { if (this.n < full) this.n = full; else this.next(); }
   }
+  nameOf(who) { return who === 'hero' ? HEROES[Save.data.hero].name : who === 'gena' ? 'ПИНГВИН ГЕННАДИЙ' : who === 'cat' ? 'ШЛЁПА' : BOSS_NAMES[who] || (who ? NPCS[who].name : ''); }
+  face(ctx, who, x, y, s, bob = 0) {
+    if (who === 'hero') return heroFace(ctx, Save.data.hero, Save.data.hat, undefined, x, y + bob, s); const b = BOSS_NAMES[who], g = Sprites.get(who === 'gena' ? 'mob_penguin_1' : who === 'cat' ? heroSprite('shlepa', 'idle_1') : b ? `boss_${who}_idle_1` : npcSprite(who, 'idle_1')), k = (b ? 1 : 2) * s / 48; ctx.save(); ctx.beginPath(); ctx.rect(x, y, s, s); ctx.clip(); ctx.drawImage(g, x + s / 2 - g.width * k / 2, y + (b ? 1 : who === 'gena' ? 5 : -17) * s / 48 + bob, g.width * k, g.height * k); ctx.restore();
+  }
+  // выбор ответа: слева собеседник крупно и его последние слова
+  choice(ctx) {
+    UI.dim(ctx, 0.3); const L = this.last, n = this.menu.items.length, h = Math.max(L ? 104 : 0, n * 19 + (L && L[1] ? 34 : 14)), y = 236 - h; if (!L) { UI.panel(ctx, 80, y, 320, h + 4); this.menu.draw(ctx); return; }
+    UI.panel(ctx, 14, y, 452, h + 4); UI.frame(ctx, 24, y + 10, 82, 82, 'S', 'K'); this.face(ctx, L[0], 25, y + 11, 80, Math.sin(this.t * 2.4) > 0 ? 1 : 0); Font.wrap(this.nameOf(L[0]), 124).forEach((s, i, a) => Font.draw(ctx, s, 65, y + h - 8 - (a.length - 1 - i) * 9, { align: 'center', color: 'P' })); if (L[1]) Font.wrap(L[1], 324).slice(0, 2).forEach((s, i) => Font.draw(ctx, s, 128, y + 9 + i * 10, { color: 'L' })); this.menu.draw(ctx);
+  }
   draw(ctx) {
-    if (this.over) return; if (this.menu) { UI.dim(ctx, 0.35); this.menu.draw(ctx); return; }
+    if (this.over) return; if (this.menu) { this.choice(ctx); return; }
     const [who, text] = this.cur, y = VIEW_H - 74, hero = who === 'hero', b = BOSS_NAMES[who]; UI.panel(ctx, 14, y, 452, 66);
-    let x = 28; const name = hero ? HEROES[Save.data.hero].name : who === 'gena' ? 'ПИНГВИН ГЕННАДИЙ' : who === 'cat' ? 'ШЛЁПА' : b || (who ? NPCS[who].name : '');
+    let x = 28; const name = this.nameOf(who);
     if (who) {
-      const s = Sprites.get(hero ? heroSprite(Save.data.hero, 'idle_1', Save.data.hat) : who === 'gena' ? 'mob_penguin_1' : who === 'cat' ? heroSprite('shlepa', 'idle_1') : b ? `boss_${who}_idle_1` : npcSprite(who, 'idle_1')), k = b ? 1 : 2, px = hero ? 22 : 406;
-      UI.frame(ctx, px, y + 8, 50, 50, hero ? 'D' : 'S', 'K'); ctx.save(); ctx.beginPath(); ctx.rect(px + 1, y + 9, 48, 48); ctx.clip(); const bob = this.n < text.length ? Math.floor(this.t * 9) % 2 : 0; ctx.drawImage(s, px + 25 - s.width * k / 2, y + (b ? 10 : who === 'gena' ? 12 : 0) + bob, s.width * k, s.height * k); ctx.restore(); if (hero) x = 82;
+      const px = hero ? 22 : 406; UI.frame(ctx, px, y + 8, 50, 50, hero ? 'D' : 'S', 'K'); this.face(ctx, who, px + 1, y + 9, 48, this.n < text.length ? Math.floor(this.t * 9) % 2 : 0); if (hero) x = 82;
     }
     if (name) Font.draw(ctx, name, x, y + 11, { color: hero ? 'M' : b ? 'R' : 'P' });
     Font.wrap(text, who ? 318 : 420).reduce((l, s, i) => { if (l > 0) Font.draw(ctx, s.slice(0, Math.ceil(l)), x, y + (name ? 25 : 18) + i * 10, { color: who ? 'W' : 'L' }); return l - s.length - 1; }, this.n);
