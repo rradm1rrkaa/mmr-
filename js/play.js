@@ -5,6 +5,9 @@ class Play {
     this.player = new Player(Save.data.hero, Save.data.hat, this.endless);
     this.parts = []; this.texts = []; this.time = 0; this.nearDoor = null; this.gifts = 0; this.cam = 0; this.shake = 0; this.auto = 0; this.kills = 0; this.slowT = 0; this.nextMob = 9;
     this.deathText = ''; this.banner = 3;
+    this.streakStart = 0;
+    this.nextHeart = 620;
+    this.trail = new RunnerTrail();
     this.build();
     this.safe = { x: this.player.x, y: this.player.y };
   }
@@ -41,6 +44,9 @@ class Play {
   // Пройденная трасса не уменьшается от отбрасывания или шага назад.
   get meters() { return Math.floor((this.endless ? this.cam : this.player.x) / 10); }
   get score() { return this.endless ? this.meters : this.gifts; }
+  get combo() {
+    return this.endless ? Math.min(5, 1 + Math.floor((this.meters - this.streakStart) / 30)) : 1;
+  }
   get speedLevel() { return Math.floor(this.score / 100); }
   get runSpeed() {
     const base = 85 + this.player.speedStat * 1.5;
@@ -66,7 +72,7 @@ class Play {
   dust(x, y, n, c = 'W') { for (let i = 0; i < n; i++) this.parts.push({ x, y, vx: (Math.random() - 0.5) * (50 + n * 5), vy: -Math.random() * (40 + n * 4), t: 0.3 + Math.random() * 0.3, c, g: 220 }); }
   text(s, x, y, color = 'P') { this.texts.push({ s, x, y, color, t: 0.9 }); }
   addGift(n, x, y) {
-    n *= this.player.extra.gifts || 1;
+    n *= (this.player.extra.gifts || 1) * this.combo;
     this.gifts += n; Save.data.bank += n; Save.store();
     this.sfx('gift'); this.text('+' + n, x, y - 6);
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; this.parts.push({ x, y, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, t: 0.3, c: i % 2 ? 'P' : 'W' }); }
@@ -89,6 +95,7 @@ class Play {
       return;
     }
     this.shake = 0.25; this.sfx('hurt'); this.lastHurt = type + ' ' + ((src && src.kind) || '');
+    this.streakStart = this.meters;
     p.hearts--; p.inv = 1.5; p.hurtT = 0.3;
     if (src) { p.vx = (p.x < src.x ? -1 : 1) * 150; p.vy = -170; p.bounced = true; }
     this.dust(p.x, p.y - 10, 10, 'R');
@@ -127,6 +134,7 @@ class Play {
       this.dust(p.x, GROUND + 14, 16, 'G'); if (!this.endless) p.inv = 0; this.hurt(null, 'pit');
       if (!this.over) this.recoverFromPit();
     }
+    this.trail.update(p, dt);
     this.updateParts(dt);
     if (this.endless) return;
     const want = p.x - VIEW_W * 0.4 + p.dir * 18;
@@ -144,7 +152,17 @@ class Play {
         this.sfx('gift');
       } else if (this.speedNotice > 0) this.speedNotice -= dt;
       this.builder.speed = this.auto;
-      while (this.builder.x < this.cam + 900) { this.builder.chunk(); this.builder.go(this.auto * (0.35 + Math.random() * 0.4)); }
+      while (this.builder.x < this.cam + 900) {
+        const b = this.builder;
+        if (b.x >= this.nextHeart) {
+          b.go(45);
+          b.add(new GoldenHeart(b.x));
+          b.go(55);
+          this.nextHeart = b.x + 950;
+        }
+        b.chunk();
+        b.go(this.auto * (0.35 + Math.random() * 0.4));
+      }
       this.ents.push(...this.level.ents.splice(0));
       this.level.solids = this.level.solids.filter(s => s.x + s.w > this.cam - 200);
     } else if (!this.opt.room) {
@@ -179,6 +197,7 @@ class Play {
       if (s.type === 'ice') Sprites.draw(ctx, 'obstacle_ice', s.x + 10, s.y + 20);
     }
     for (const e of this.ents) if (e.x > cam - 60 && e.x < cam + VIEW_W + 60) e.draw(ctx, this);
+    this.trail.draw(ctx, this.player.heroId);
     this.player.draw(ctx);
     this.drawParts(ctx);
     ctx.restore();
@@ -213,6 +232,10 @@ class Play {
     UI.frame(ctx, 151, 5, 82, 15, 'N', 'K');
     Font.draw(ctx, DayCycle.clock(this.hour), 156, 9, { color: 'P' });
     if (this.endless) {
+      UI.frame(ctx, 74, 5, 68, 15, 'N', 'K');
+      Font.draw(ctx, 'КОМБО X' + this.combo, 108, 8, {align:'center', color:this.combo > 1 ? 'P' : 'L'});
+      const progress = this.combo === 5 ? 1 : (this.meters - this.streakStart) % 30 / 30;
+      UI.box(ctx, 76, 17, progress * 64, 2, 'P');
       Font.draw(ctx, this.meters + 'М', 229, 9, { align: 'right' });
       UI.frame(ctx, 248, 5, 104, 15, 'N', 'K');
       Font.draw(ctx, 'ОЧКИ ' + this.score, 254, 8, { color: 'W' });
