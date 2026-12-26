@@ -32,3 +32,26 @@ const Bot = {
     return { scene: Game.top.constructor.name, x: Game.scenes[0].player && Math.round(Game.scenes[0].player.x), log };
   },
 };
+// Простой боец: держит дистанцию, стреляет, прыгает от снарядов. Хватает, чтобы проверить весь сценарий боя.
+Bot.fight = function (sec) {
+  const g0 = Game.top; let hits = 0, h = g0.player.hearts; const by = {};
+  let i = 0;
+  for (; i < sec * 60 && Game.top === g0 && !g0.bossTimer; i++) {
+    const p = g0.player, b = g0.boss, far = Math.abs(b.x - p.x);
+    const foe = g0.ents.find(e => (e.foe || e.isMob) && Math.abs(e.x - p.x) < 34 + e.w / 2 && Math.abs(e.y - p.y) < 40 && (e.vx * (p.x - e.x) >= 0));
+    const warn = g0.ents.find(e => (e instanceof Warn && e.time < 0.2 || e instanceof Spikes) && Math.abs(e.x - p.x) < e.w / 2 + 8);
+    const high = foe && foe.word && foe.y < GROUND - 10;
+    this.hold('down', !!high);
+    const toB = Math.sign(b.x - p.x) || 1; let mv = far > 130 ? toB : far < 80 ? -toB : 0;
+    if (p.x < 40 && mv < 0) mv = toB; if (p.x > 344 && mv > 0) mv = toB;
+    if (!mv && p.dir !== toB) mv = toB;
+    this.hold('right', mv > 0); this.hold('left', mv < 0);
+    if (((foe && !high) || warn || (far < 50 && p.ground)) && (p.ground || (p.vy > 0 && p.jumps < 1))) { this.hold('jump', false); this.hold('jump', true); this.t = 0.4; }
+    this.t -= 1 / 60; if (this.t <= 0) this.hold('jump', false);
+    this.hold('fire', true); Game.step();
+    if (p.hearts < h) { hits += h - p.hearts; by[g0.lastHurt + (b.pose)] = (by[g0.lastHurt + (b.pose)] || 0) + 1; }
+    h = p.hearts;
+  }
+  ['right', 'left', 'jump', 'down', 'fire'].forEach(a => this.hold(a, false));
+  return { time: Math.round(i / 6) / 10, hits, hp: g0.boss.hp, by };
+};

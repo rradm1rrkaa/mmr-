@@ -12,10 +12,29 @@ class Play {
     if (this.endless) {
       this.builder = new Builder(Math.random, 1, 120); this.level = this.builder.level;
       this.hour = 6.6; this.player.x = 90;
+    } else if (this.opt.room) {
+      this.level = buildRoom(this.chapter); this.hour = CHAPTERS[this.chapter].to; this.boss = this.level.ents[0]; this.player.x = 50; this.banner = 0;
+      Save.data.chapter = this.chapter; Save.data.boss = true; Save.store();
     } else { this.level = buildChapter(this.chapter); this.hour = CHAPTERS[this.chapter].from; }
     this.ents = this.level.ents.splice(0);
   }
-  restart() { Game.go(new Play(this.opt)); }
+  restart() { Game.go(new Play({ ...this.opt, intro: false, retry: true })); }
+  // диалог показываем поверх уже нарисованного мира
+  begin() {
+    if (this.opt.intro) Game.push(new Dialogue(STORY.intro));
+    if (this.opt.room && !this.opt.retry) Game.push(new Dialogue(STORY.before[this.chapter]));
+  }
+  enterRoom() { this.sfx('door'); Game.go(new Play({ mode: 'story', chapter: this.chapter, room: true })); }
+  bossDown() {
+    this.dropGifts(20 + this.chapter * 10, this.boss.x, this.boss.y - 20); this.bossTimer = 4;
+  }
+  finishRoom() {
+    Game.push(new Dialogue(STORY.after[this.chapter], () => {
+      const d = Save.data, last = this.chapter === CHAPTERS.length - 1;
+      d.boss = false; d.chapter = last ? 0 : this.chapter + 1; if (last) d.won = true; Save.store();
+      Game.go(last ? new Ending() : new Play({ mode: 'story', chapter: this.chapter + 1 }));
+    }));
+  }
   get meters() { return Math.floor(this.player.x / 10); }
   sfx() {}
   dust(x, y, n, c = 'W') { for (let i = 0; i < n; i++) this.parts.push({ x, y, vx: (Math.random() - 0.5) * (50 + n * 5), vy: -Math.random() * (40 + n * 4), t: 0.3 + Math.random() * 0.3, c, g: 220 }); }
@@ -28,6 +47,7 @@ class Play {
   dropGifts(n, x, y) { for (let i = 0; i < n; i++) { const e = new Gift(x, y, i + Math.floor(this.time)); Object.assign(e, { phys: true, wait: 0.25, vx: (Math.random() - 0.5) * 90 + this.auto, vy: -140 - Math.random() * 60 }); this.ents.push(e); } }
   // случайные мобы прилетают и приезжают справа
   spawnMobs(dt) {
+    if (this.opt.room) return;
     this.nextMob -= dt;
     if (this.nextMob > 0 || (!this.endless && this.player.x > this.level.len - 500)) return;
     this.nextMob = (this.endless ? 4.5 : 7.5 - this.chapter) + Math.random() * 4;
@@ -43,6 +63,7 @@ class Play {
     this.dust(p.x, p.y - 10, 10, 'R');
     if (p.hearts <= 0) this.lose(type);
   }
+  heal(n) { const p = this.player; p.hearts = Math.min(p.maxHearts, p.hearts + n); this.sfx('heal'); this.text('+♥', p.x, p.y - 30, 'R'); }
   lose(type) {
     this.over = 0.7;
     this.sfx('lose');
@@ -54,13 +75,19 @@ class Play {
     const p = this.player;
     if (this.over) { this.over -= dt; this.updateParts(dt); this.shake -= dt; if (this.over <= 0) { this.over = 1e-9; this.sfx('over'); Game.push(new GameOver(this)); } return; }
     if (Input.pressed('pause') || (Input.click && Input.click.x > 362 && Input.click.y < 22)) return Game.push(new Pause(this));
+    if (!this.started) { this.started = true; this.begin(); if (Game.top !== this) return; }
+    if (this.bossTimer && (this.bossTimer -= dt) <= 0) { this.bossTimer = 0; return this.finishRoom(); }
+    this.nearDoor = null;
     this.time += dt; this.banner -= dt; this.shake -= dt;
     this.advance(dt);
     this.spawnMobs(dt);
+    // дверь обновляется раньше героя, чтобы «вверх» у входа не превращалось в прыжок
+    for (const e of this.ents) if (e instanceof Door) e.update(dt, this);
+    if (Game.top !== this) return;
     p.update(dt, this);
     if (this.endless) p.x = Math.max(this.cam + 30, Math.min(this.cam + 230, p.x));
     else p.x = Math.max(8, Math.min(this.level.len - 8, p.x));
-    for (const e of this.ents) if (e.x > this.cam - 120 && e.x < this.cam + VIEW_W + 120) e.update(dt, this);
+    for (const e of this.ents) if (!(e instanceof Door) && e.x > this.cam - 120 && e.x < this.cam + VIEW_W + 120) e.update(dt, this);
     this.ents = this.ents.filter(e => !e.dead && (!this.endless || e.x > this.cam - 100));
     // провал в воду
     if (p.ground && p.on && p.on.type === 'ground' && p.x > p.on.x + 14 && p.x < p.on.x + p.on.w - 14) this.safe = { x: p.x, y: p.y };
@@ -83,7 +110,7 @@ class Play {
       while (this.builder.x < this.cam + 900) { this.builder.chunk(); this.builder.go(this.auto * (0.35 + Math.random() * 0.4)); }
       this.ents.push(...this.level.ents.splice(0));
       this.level.solids = this.level.solids.filter(s => s.x + s.w > this.cam - 200);
-    } else {
+    } else if (!this.opt.room) {
       const c = CHAPTERS[this.chapter], k = Math.min(1, Math.max(this.time / 120, this.player.x / this.level.len));
       this.hour = Math.max(this.hour, c.from + (c.to - c.from) * k);
     }
@@ -116,10 +143,17 @@ class Play {
     this.hud(ctx);
   }
   drawBack(ctx, cam) {
+    if (this.opt.room) {
+      ctx.drawImage(Sprites.get('dungeon_bg'), 0, 0);
+      const c = BOSSES[this.chapter].banner;
+      for (const x of [46, 192, 338]) { UI.box(ctx, x - 9, 24, 18, 44, c); UI.box(ctx, x - 9, 24, 18, 2, 'Y'); UI.box(ctx, x - 9, 68, 6, 5, c); UI.box(ctx, x + 3, 68, 6, 5, c); Sprites.draw(ctx, 'shot_star', x, 50); }
+      return;
+    }
     Background.draw(ctx, cam, this.hour, this.time); Background.water(ctx, this.time);
     ctx.save(); ctx.translate(-cam, 0); Background.ground(ctx, cam, this.level.solids); ctx.restore();
   }
   drawFront(ctx, cam) {
+    if (this.opt.room) { for (const x of [74, 164, 220, 310]) torch(ctx, x, 98, this.time + x); return; }
     Background.snow(ctx, 1 / 60, this.player.vx * 0.4);
     Background.shade(ctx, cam, this.hour); Background.lights(ctx, cam, this.hour);
   }
@@ -132,7 +166,13 @@ class Play {
     UI.frame(ctx, 151, 5, 82, 15, 'N', 'K');
     Font.draw(ctx, DayCycle.clock(this.hour), 156, 9, { color: 'P' });
     if (this.endless) Font.draw(ctx, this.meters + 'М', 229, 9, { align: 'right' });
+    else if (this.boss) Font.draw(ctx, 'БОСС', 229, 9, { align: 'right', color: 'R' });
     else { UI.box(ctx, 190, 11, 38, 3, 'K'); UI.box(ctx, 190, 11, 38 * Math.min(1, p.x / this.level.len), 3, 'M'); UI.box(ctx, 189 + 38 * Math.min(1, p.x / this.level.len), 9, 2, 7, 'W'); }
+    if (this.boss) {
+      const b = this.boss;
+      Font.draw(ctx, b.name, 192, 24, { align: 'center', shadow: 'K' });
+      UI.frame(ctx, 111, 33, 162, 8, 'K', 'W'); UI.box(ctx, 112, 34, 160 * b.hp / b.max, 6, 'R'); UI.box(ctx, 112, 34, 160 * b.hp / b.max, 2, b.rage ? 'P' : 'O');
+    }
     UI.frame(ctx, 363, 5, 16, 15, 'N', 'K'); UI.box(ctx, 368, 9, 2, 7, 'W'); UI.box(ctx, 372, 9, 2, 7, 'W');
     if (this.banner > 0) {
       const y = 60 - Math.max(0, this.banner - 2.6) * 160, c = CHAPTERS[this.chapter];

@@ -46,6 +46,14 @@ class Builder {
   runGap() { this.go(30); const w = this.speed * 0.32; this.arc(this.x + w / 2, 3, w / 3, 30, 20); this.pit(w); this.go(40); }
   giftRow() { this.go(10); for (let i = 0; i < 4; i++) this.gift(this.x + i * 20, GROUND - 6); this.go(90); }
 }
+// Темница: один экран, две полки, босс
+function buildRoom(n) {
+  const platforms = n === 1 ? [[96, 40], [288, 40]] : [[84, 38], [192, 66], [300, 38]];
+  return {
+    len: VIEW_W, ents: [new Boss(n)],
+    solids: [{ type: 'stone', x: -50, y: GROUND, w: 500, h: 90 }, ...platforms.map(([x, y]) => ({ type: 'platform', oneway: true, x: x - 24, y: GROUND - y, w: 48, h: 8 }))],
+  };
+}
 function buildChapter(n) {
   const c = CHAPTERS[n], b = new Builder(rng(c.seed), n);
   if (n === 0) {
@@ -56,6 +64,6 @@ function buildChapter(n) {
   }
   while (b.x < c.len - 420) { b.chunk(); b.go(16 + b.r() * 30); }
   b.go(c.len + 300 - b.x);
-  b.level.len = c.len;
+  b.level.len = c.len; b.add(new Door(c.len - 90));
   return b.level;
 }

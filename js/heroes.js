@@ -4,6 +4,7 @@ const HEROES = {
   zaya: {
     name: 'ЗАЯ', price: 0, speed: 20, power: 1, hearts: 3, jump: 1,
     desc: 'ОБЫЧНЫЙ ЗАЯЦ С НЕОБЫЧНЫМ ДЕДЛАЙНОМ',
+    lines: { intro: 'НУ ВСЁ, ДЕД. ТЫ РАЗБУДИЛ НЕ ТОГО ЗАЙЦА.', boss: 'У МЕНЯ ЛАПКИ. И СНЕЖКИ.', win: 'ВРЕМЯ НЕ ЖДЁТ. ПОСКАКАЛИ!' },
     body: ['B', 'S'], legs: 'S', scarf: 'R', hand: 'W', hatY: 6, hatX: 0,
     head: [
       '...WWW.WWW..', '...WRW.WRW..', '...WRW.WRW..', '...WRW.WRW..', '...WWW.WWW..',

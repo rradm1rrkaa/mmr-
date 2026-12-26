@@ -5,6 +5,7 @@ const Game = {
   go(scene) { this.scenes = [scene]; Input.clear(); },
   push(scene) { this.scenes.push(scene); Input.clear(); },
   pop() { this.scenes.pop(); Input.clear(); },
+  sfx() {},
   step(dt = 1 / 60) {
     this.t += dt;
     const s = this.top;
