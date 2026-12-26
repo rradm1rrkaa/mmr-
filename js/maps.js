@@ -149,7 +149,7 @@ const MAPS = {
     const F = H - 4; let y = F - 3, i = 0; const xs = [5, 11, 17, 23, 19, 12]; m.put('gear_big', 17, F).put('gear_big', 9, F - 14).put('gear_big', 25, F - 30).put('gear_big', 10, F - 48).put('gear_big', 23, F - 64);
     while (y > 13) { const x = xs[i % xs.length]; if (i % 6 === 4) m.add(new Mover(x + 2, y, -4, 0, 4, i)); else if (i % 9 === 7) { m.fill(x, y, 5, 1); m.fill(x + 1, y - 1, 2, 1, T.SPIKE); } else m.plat(x, y, 4 + (i % 3)); if (i % 4 === 1) m.put('lantern', x + 1.5, y); if (i % 7 === 3) { m.fill(i % 2 ? 3 : 26, y + 1, 5, 1); m.put('barrel', i % 2 ? 4.5 : 28, y + 1); m.put('sconce', i % 2 ? 3.6 : 30.4, y - 1); } y -= 3; i++; }
     m.fill(3, 11, 12, 1).fill(19, 11, 12, 1).plat(15, 11, 4); m.put('clock_floor', 7, 11).put('lantern', 21, 11).put('lantern', 27, 11).put('crate', 10, 11);
-    m.spawn('base', 6, F).spawn('top', 22, 11); m.add(new Gate(5, F, 'town', 'tower', { label: 'НА УЛИЦУ' })); m.add(new Gate(28.6, 11, 'clock', 'in', { sprite: 'door_tower', label: 'К ЧАСАМ', h: 56, glow: 44 })); m.add(new Chest(8.6, 11, 'tower_top')); m.add(new Chest(25, F, 'tower_base'));
+    m.spawn('base', 6, F).spawn('top', 22, 11); m.add(new Gate(5, F, 'town', 'tower', { label: 'НА УЛИЦУ' })); m.add(new Gate(28.6, 11, 'clock', 'in', { sprite: 'door_tower', label: 'К ЧАСАМ', h: 56, glow: 44 })); m.add(new Chest(8.6, 11, 'tower_top', ['salut', 'cocoa', 'cocoa', 'pelmeni'])); m.add(new Chest(25, F, 'tower_base'));
     note(m, 12, F, 'Табличка мастера', '«Механизм работает, пока о нём помнят».', 'sign_post', { lift: 0 }); [['tangerine', 14, 0], ['cocoa', 22, 0], ['plaid', 7, 0]].forEach(([k, x], n) => { const yy = 11; pid(m, new ItemPick(k, (n === 0 ? 4 : n === 1 ? 23 : 12) * 16, yy * 16), 'i' + n); });
     const ys = []; for (let q = F - 9; q > 18; q -= 9) ys.push(q); ys.forEach((q, n) => m.add(new Mob(['bat', 'mine', 'bat', 'crow'][n % 4], (8 + (n * 7) % 18) * 16, q * 16))); mobs(m, [['gunman', 28, F - 24], ['gunman', 5, F - 45]]); return m;
   },
@@ -160,5 +160,6 @@ const MAPS = {
 // общая заготовка арены: босс, если ещё жив, дверь назад после победы
 function bossRoom(m, id, flag, back, spawn) {
   m.add(new Gate(m.w - 5, 15, back, spawn, { label: 'ВЫЙТИ', sprite: 'door_metal', when: w => !w.boss || w.boss.dead }));
+  if (!Story.f(flag)) m.add(new Chest(6.4, 15, m.id0 + '_chest'));   // после поражения день новый, сундук снова полон
   const old = m.enter; m.enter = w => { if (old) old(w); if (Story.f(flag)) return; const b = new Boss(id, (m.w - 9) * TILE, 15 * TILE, flag); w.boss = b; w.add(b); b.quiet = true; if (id === 'ded') w.hour = 23.8; talk(w, BOSS_TALK[id].before(w)); };
 }
