@@ -37,3 +37,6 @@ window.fight = (sec, god) => {
 };
 window.useSpot = (match) => { const w = Game.scenes[0], e = w.ents.find(match); if (!e) return 'НЕТ ТОЧКИ'; w.player.x = e.x; w.player.y = e.y; w.player.vx = w.player.vy = 0; w.player.inv = 9; run(3); if (Game.top !== w) return 'диалог'; tap('use'); return 'ok'; };
 window.byLabel = s => e => e instanceof Spot && (typeof e.label === 'function' ? e.label(Game.scenes[0]) : e.label).includes(s);
+window.sleep = ms => new Promise(r => setTimeout(r, ms));
+// реальное время без requestAnimationFrame: вкладка может быть в фоне
+window.live = async (sec, fn) => { const t0 = performance.now(); let n = 0; while (performance.now() - t0 < sec * 1000) { const want = (performance.now() - t0) / 1000 * 60; while (n < want) { if (fn) fn(n); Game.step(); n++; } await sleep(16); } };
