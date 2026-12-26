@@ -56,14 +56,14 @@ class Player {
       this.reload = 0;
       if (!this.snowballs) this.snowballs = SNOWBALL_LIMIT;
     }
-     this.cd -= dt; this.guardT -= dt; this.brat -= dt; this.flow -= dt;
+    this.cd -= dt; this.guardT -= dt; this.brat -= dt; this.flow -= dt;
     if (this.bubble && (this.bubble.t -= dt) <= 0) this.bubble = null;
     this.boardCd -= dt; if (this.board && (this.board.t -= dt) <= 0) { this.board = null; this.boardCd = 20; }
     if (Input.pressed('board')) { const b = BOARDS[Save.data.board]; if (b && !this.board && this.boardCd <= 0) { this.board = { t: b.time * Meta.bonus(), id: Save.data.board }; g.sfx('slide'); } else g.sfx('no'); }
     if (Input.pressed('ability') && !stun) { if (this.cd <= 0) { this.cd = ABILITY_CD; (ABILITIES[this.heroId] || ABILITIES[this.hero.like])(this, g); } else g.sfx('no'); }
     if (this.flow > 0) { this.inv = Math.max(this.inv, 0.05); g.parts.push({ x: this.x - this.dir * 6, y: this.y - 4 - Math.random() * 18, vx: -this.dir * 60, vy: 0, t: 0.35, c: ['M', 'P', 'R'][Math.floor(Math.random() * 3)], s: 3 }); }
     if (this.brat > 0 && Math.random() < 0.3) g.parts.push({ x: this.x + (Math.random() - 0.5) * 16, y: this.y - Math.random() * 24, vx: 0, vy: -40, t: 0.4, c: 'P' });
-    if (Input.down('fire') && this.reload <= 0 && !stun) this.fire(g);
+    if ((Input.pressed('fire') || Input.down('fire')) && this.reload <= 0 && !stun) this.fire(g);
 
     const wasAir = !this.ground;
     moveBody(this, dt, g.level);
