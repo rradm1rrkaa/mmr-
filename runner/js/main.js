@@ -16,7 +16,7 @@ const Game = {
     Touch.sync(this.top);
     Input.endStep();
   },
-  draw() { this.ctx.setTransform(RES, 0, 0, RES, 0, 0); for (const s of this.scenes) s.draw(this.ctx); },
+  draw() { this.ctx.setTransform(RES, 0, 0, RES, 0, 0); for (const s of this.scenes) s.draw(this.ctx); CursorSnow.draw(this.ctx); },
   fit() {
     // целый множитель держит пиксели ровными, но если он съедает много экрана, растягиваем до края
     const dpr = devicePixelRatio || 1;
@@ -30,7 +30,7 @@ const Game = {
     this.canvas = document.getElementById('game');
     this.ctx = this.canvas.getContext('2d');
     this.ctx.imageSmoothingEnabled = false;
-    Input.init(this.canvas); Touch.init();
+    Input.init(this.canvas); CursorSnow.init(this.canvas); Touch.init();
     for (const e of ['keydown', 'pointerdown']) addEventListener(e, () => Sound.unlock());
     this.fit();
     addEventListener('resize', () => this.fit());

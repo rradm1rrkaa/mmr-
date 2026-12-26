@@ -60,6 +60,7 @@ const Game = {
   draw() {
     this.ctx.setTransform(RES, 0, 0, RES, 0, 0); this.ctx.globalAlpha = 1;
     for (const s of this.scenes) s.draw(this.ctx);
+    CursorSnow.draw(this.ctx);
     this.cursor(this.ctx);
   },
   cursor(ctx) {
@@ -79,7 +80,7 @@ const Game = {
   },
   start() {
     this.canvas = document.getElementById('game'); this.ctx = this.canvas.getContext('2d'); this.ctx.imageSmoothingEnabled = false;
-    Input.init(this.canvas); Touch.init(); Save.load(); this.fit(); addEventListener('resize', () => this.fit());
+    Input.init(this.canvas); CursorSnow.init(this.canvas); Touch.init(); Save.load(); this.fit(); addEventListener('resize', () => this.fit());
     for (const e of ['keydown', 'pointerdown']) addEventListener(e, () => Sound.unlock());
     Save.load(); Story.load(); this.go(new Title());
     const room = new URLSearchParams(location.search).get('room'); if (/^\d{5}$/.test(room || '')) this.push(new NetMenu('', room));
