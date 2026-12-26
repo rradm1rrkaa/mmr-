@@ -78,6 +78,7 @@ const Game = {
     Input.init(this.canvas); Touch.init(); this.fit(); addEventListener('resize', () => this.fit());
     for (const e of ['keydown', 'pointerdown']) addEventListener(e, () => Sound.unlock());
     Save.load(); Story.load(); this.go(new Title());
+    const room = new URLSearchParams(location.search).get('room'); if (/^\d{5}$/.test(room || '')) this.push(new NetMenu('', room));
     const away = () => { Input.clear(); if (this.top instanceof World && !this.top.live && !this.top.over) this.push(new Pause(this.top)); };
     addEventListener('blur', away);
     document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });

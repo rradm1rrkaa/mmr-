@@ -36,7 +36,7 @@ function zap(w, o, x, y, d) {
     for (const e of w.targetsFor(o)) { if (seen.has(e)) continue; const ey = e.y - e.h / 2, l = Math.hypot(e.x - cx, ey - cy); if (l > bd || (!k && Math.abs(angDiff(Math.atan2(ey - cy, e.x - cx), o.ang)) > 0.55) || !w.map.clear(cx, cy, e.x, ey)) continue; bd = l; best = e; }
     if (!best) break;
     seen.add(best); hit = true; cx = best.x; cy = best.y - best.h / 2; pts.push([cx, cy]);
-    if (!o.ghost || best === w.player) best.hit(d * (1 - k * 0.2), w, { x, y, owner: o.owner });
+    if (!o.ghost || best === w.player) best.hit(d * (1 - k * 0.2), w, { x, y, owner: o.owner, team: 'p' });
   }
   if (!hit) { let l = 0; while (l < 150 && !w.map.solidPx(x + Math.cos(o.ang) * l, y + Math.sin(o.ang) * l)) l += 8; pts.push([x + Math.cos(o.ang) * l, y + Math.sin(o.ang) * l]); }
   w.bolts.push({ pts, t: 0.2 }); for (const [a, b] of pts) w.flashes.push({ x: a, y: b, r: 50, c: 'C', t: 0.14 });

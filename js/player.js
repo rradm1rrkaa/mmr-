@@ -86,7 +86,7 @@ class Player {
     dmg = Math.round(dmg);
     if (src.mob && this.extra.guard && this.guardT <= 0) { this.guardT = 8; this.inv = 0.8; w.text('ШАПКА СПАСЛА!', this.x, this.y - 34, 'C'); return w.sfx('guard'); }
     if (this.shield > 0) { const a = Math.min(this.shield, dmg); this.shield -= a; dmg -= a; w.sfx('guard'); }
-    this.inv = src.team === 'p' ? 0.12 : 0.8; if (!dmg) return;
+    this.inv = src.team === 'p' ? 0 : 0.8; if (!dmg) return;
     this.hp -= dmg; this.climb = false; w.shake = 0.2; w.sfx('hurt'); w.puff(this.x, this.y - 10, 8, 'R'); w.text('-' + dmg, this.x, this.y - 28, 'R'); w.hurtFlash = 0.25;
     if (src.x !== undefined) { this.vx = (this.x < src.x ? -1 : 1) * (src.push || 110); if (src.team !== 'p') { this.vy = -120; this.hurtT = 0.16; } }
     if (this.hp <= 0) { this.hp = 0; w.die(src); }
