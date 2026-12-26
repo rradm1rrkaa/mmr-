@@ -1,8 +1,8 @@
 // Генератор уровней: мир собирается из кусочков, проходимых одним-двумя прыжками
 const CHAPTERS = [
-  { title: 'ГЛАВА 1', name: 'РАССВЕТ', from: 6.6, to: 12.2, len: 3700, seed: 21 },
-  { title: 'ГЛАВА 2', name: 'ПОЛДЕНЬ', from: 12.2, to: 18.9, len: 4300, seed: 77 },
-  { title: 'ГЛАВА 3', name: 'ПОСЛЕДНЯЯ НОЧЬ', from: 18.9, to: 23.6, len: 4900, seed: 135 },
+  { title: 'ГЛАВА 1', name: 'РАССВЕТ', from: 6.6, to: 12.2, len: 5000, seed: 21 },
+  { title: 'ГЛАВА 2', name: 'ПОЛДЕНЬ', from: 12.2, to: 18.9, len: 5800, seed: 77 },
+  { title: 'ГЛАВА 3', name: 'ПОСЛЕДНЯЯ НОЧЬ', from: 18.9, to: 23.6, len: 6600, seed: 135 },
 ];
 class Builder {
   constructor(r, hard, speed = 0) {
@@ -36,8 +36,9 @@ class Builder {
   }
   crouch() { this.go(56); this.add(new Obstacle('icicles', this.x)); this.gift(this.x, GROUND - 1); this.gift(this.x + 44, GROUND - 3); this.go(56); }
 
+  mobs() { this.go(70); this.add(new Mob(this.pick(['slime', 'penguin']), this.x)); this.go(40); if (this.hard && this.r() < 0.6) { this.add(new Mob('slime', this.x)); this.go(20); } this.go(60); }
   chunk() {
-    const pool = this.speed ? ['hop', 'hop', 'runGap', 'crouch', 'giftRow'] : ['hop', 'double', 'steps', 'gap', 'bridge', 'ledges', 'crouch'];
+    const pool = this.speed ? ['hop', 'hop', 'runGap', 'crouch', 'giftRow', 'mobs'] : ['hop', 'double', 'steps', 'gap', 'bridge', 'ledges', 'crouch', 'mobs', 'mobs'];
     let k; do k = this.pick(pool); while (k === this.last && pool.length > 1 && k !== 'hop');
     this.last = k; this[k]();
   }
@@ -51,6 +52,7 @@ function buildChapter(n) {
     b.add(new Sign(110, 'A / D ИЛИ СТРЕЛКИ: БЕЖАТЬ')); b.go(60);
     b.add(new Sign(250, 'SPACE: ПРЫЖОК. ЕЩЁ РАЗ В ВОЗДУХЕ: ДВОЙНОЙ')); b.go(20);
     b.hop(); b.add(new Sign(b.x + 10, 'S ИЛИ ВНИЗ: ПРИСЕСТЬ')); b.go(30); b.crouch();
+    b.add(new Sign(b.x + 10, 'F ИЛИ КЛИК: СНЕЖОК. ИЛИ ПРЫГАЙ МОБУ НА ГОЛОВУ')); b.go(40); b.mobs();
   }
   while (b.x < c.len - 420) { b.chunk(); b.go(16 + b.r() * 30); }
   b.go(c.len + 300 - b.x);

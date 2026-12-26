@@ -3,7 +3,7 @@ class Play {
   constructor(opt) {
     this.opt = opt; this.endless = opt.mode === 'endless'; this.chapter = opt.chapter || 0;
     this.player = new Player(Save.data.hero, Save.data.hat);
-    this.parts = []; this.texts = []; this.time = 0; this.nearDoor = null; this.score = 0; this.cam = 0; this.shake = 0; this.auto = 0;
+    this.parts = []; this.texts = []; this.time = 0; this.nearDoor = null; this.score = 0; this.cam = 0; this.shake = 0; this.auto = 0; this.kills = 0; this.nextMob = 9;
     this.deathText = ''; this.banner = 3;
     this.build();
     this.safe = { x: this.player.x, y: this.player.y };
@@ -25,6 +25,15 @@ class Play {
     this.sfx('gift'); this.text('+' + n, x, y - 6);
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; this.parts.push({ x, y, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, t: 0.3, c: i % 2 ? 'P' : 'W' }); }
   }
+  dropGifts(n, x, y) { for (let i = 0; i < n; i++) { const e = new Gift(x, y, i + Math.floor(this.time)); Object.assign(e, { phys: true, wait: 0.25, vx: (Math.random() - 0.5) * 90 + this.auto, vy: -140 - Math.random() * 60 }); this.ents.push(e); } }
+  // случайные мобы прилетают и приезжают справа
+  spawnMobs(dt) {
+    this.nextMob -= dt;
+    if (this.nextMob > 0 || (!this.endless && this.player.x > this.level.len - 500)) return;
+    this.nextMob = (this.endless ? 4.5 : 7.5 - this.chapter) + Math.random() * 4;
+    const x = this.cam + VIEW_W + 40, solid = this.level.solids.some(s => s.type === 'ground' && s.x < x - 20 && s.x + s.w > x + 20);
+    this.ents.push(Math.random() < 0.5 || !solid ? new Mob('crow', x, GROUND - 15) : new Mob('courier', x));
+  }
   hurt(src, type) {
     const p = this.player;
     if (p.inv > 0 || this.over) return;
@@ -36,6 +45,7 @@ class Play {
   }
   lose(type) {
     this.over = 0.7;
+    this.sfx('lose');
     this.deathText = { obstacle: 'НЕ ВПИСАЛСЯ В ПОВОРОТ', pit: 'ВОДИЧКА БОДРИТ', mob: 'МОБЫ СЕГОДНЯ ЗЛЫЕ', boss: 'БОСС ОКАЗАЛСЯ ДУШНЕЕ' }[type] || 'БЫВАЕТ';
     if (this.endless && this.meters > Save.data.best) { Save.data.best = this.meters; this.record = true; }
     Save.store();
@@ -46,6 +56,7 @@ class Play {
     if (Input.pressed('pause') || (Input.click && Input.click.x > 362 && Input.click.y < 22)) return Game.push(new Pause(this));
     this.time += dt; this.banner -= dt; this.shake -= dt;
     this.advance(dt);
+    this.spawnMobs(dt);
     p.update(dt, this);
     if (this.endless) p.x = Math.max(this.cam + 30, Math.min(this.cam + 230, p.x));
     else p.x = Math.max(8, Math.min(this.level.len - 8, p.x));
@@ -73,7 +84,7 @@ class Play {
       this.ents.push(...this.level.ents.splice(0));
       this.level.solids = this.level.solids.filter(s => s.x + s.w > this.cam - 200);
     } else {
-      const c = CHAPTERS[this.chapter], k = Math.min(1, Math.max(this.time / 100, this.player.x / this.level.len));
+      const c = CHAPTERS[this.chapter], k = Math.min(1, Math.max(this.time / 120, this.player.x / this.level.len));
       this.hour = Math.max(this.hour, c.from + (c.to - c.from) * k);
     }
   }

@@ -7,7 +7,7 @@ class Player {
     this.heroId = heroId; this.hero = HEROES[heroId]; this.hat = hat;
     this.x = 60; this.y = GROUND; this.vx = 0; this.vy = 0; this.w = 10; this.h = 20;
     this.dir = 1; this.ground = true; this.coyote = 0; this.buffer = 0; this.anim = 0;
-    this.crouching = false; this.inv = 0; this.hurtT = 0; this.jumps = 0;
+    this.crouching = false; this.inv = 0; this.hurtT = 0; this.jumps = 0; this.reload = 0;
     this.maxHearts = this.hero.hearts; this.hearts = this.maxHearts;
   }
   get speedStat() { return this.hero.speed; }
@@ -39,6 +39,9 @@ class Player {
     if (this.vy >= 0) this.bounced = false;
     this.vy = Math.min(this.vy + GRAVITY * dt, 420);
 
+    this.reload -= dt;
+    if (Input.down('fire') && this.reload <= 0 && !stun) this.fire(g);
+
     const wasAir = !this.ground;
     moveBody(this, dt, g.level);
     if (wasAir && this.ground) g.dust(this.x, this.y, 3);
@@ -48,6 +51,10 @@ class Player {
   doJump(g, v) {
     this.vy = -v; this.ground = false; this.coyote = 0; this.buffer = 0;
     g.dust(this.x, this.y, 4); g.sfx('jump');
+  }
+  fire(g) {
+    this.reload = 0.3; g.sfx('throw');
+    g.ents.push(new Snowball(this.x + this.dir * 9, this.y - (this.crouching ? 3 : 9), this.dir, this.hero.power));
   }
   frame() {
     if (this.hurtT > 0) return 'hurt';
